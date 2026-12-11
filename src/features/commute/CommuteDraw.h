@@ -16,6 +16,7 @@ extern const GFXfont commuteReg16;
 extern const GFXfont commuteMin;
 extern const GFXfont commuteBold13;
 extern const GFXfont commuteReg12;
+extern const GFXfont commuteHead;     // 42 px capitals A-Z only (no space)
 
 uint16_t cdRgb(uint8_t r, uint8_t g, uint8_t b);   // tinted RGB565
 

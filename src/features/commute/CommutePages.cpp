@@ -268,7 +268,7 @@ static AstroHat hatFor(time_t now) {
 }
 
 AstroLook cpAstroLook(const Settings& s, time_t now) {
-  AstroLook l = {SKY_STARS, false, false, false, false, HAT_NONE};
+  AstroLook l = {SKY_STARS, false, false, false, false, HAT_NONE, false};
   l.sleep = clockNightActive();
   l.hat = hatFor(now);
   const Weather& w = commuteWeather();
@@ -276,7 +276,6 @@ AstroLook cpAstroLook(const Settings& s, time_t now) {
     int c = w.code;
     if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95) l.sky = SKY_RAIN;
     else if ((c >= 71 && c <= 77) || c == 85 || c == 86)          l.sky = SKY_SNOW;
-    else if (c <= 1 && w.isDay)                                    l.sky = SKY_SUN;
     l.scarf = w.temp <= 2.0f;
   }
   if (now && !tripsUnconfigured(s)) {
@@ -289,6 +288,11 @@ AstroLook cpAstroLook(const Settings& s, time_t now) {
   return l;
 }
 
+AstroLook cpMeetingLook(time_t now) {
+  (void)now;   // no seasonal hat: the headset is the outfit
+  return {SKY_STARS, false, false, false, false, HAT_NONE, true};
+}
+
 void cpAstronaut(Arduino_GFX* g, uint32_t step, const AstroLook& look, int x0, int y0) {
   const int X0 = x0, Y0 = y0, W = kAstroW, H = kAstroH;
   static const int8_t kBob[16] = {0, 0, 1, 2, 3, 4, 4, 5, 5, 5, 4, 4, 3, 2, 1, 0};
@@ -298,29 +302,23 @@ void cpAstronaut(Arduino_GFX* g, uint32_t step, const AstroLook& look, int x0, i
   bool umbrella = look.sky == SKY_RAIN && !look.facepalm;
   // Arm up: holding the umbrella, waving when it is time to go, or now and
   // then. Asleep: still, arms down. Facepalm: the other hand is on the visor.
-  bool armUp = !look.sleep && !look.facepalm &&
+  bool armUp = !look.sleep && !look.facepalm && !look.headset &&
                (umbrella || (look.hurry ? (step / 2) % 2 == 0
                                         : (step / 16) % 2 == 1 && (i / 2) % 2 == 0));
-  int bob = look.sleep ? 2 : kBob[look.hurry ? (i * 2) % 16 : i];
+  // In a meeting it sits at a desk: no floating, just a slow nod.
+  int bob = look.headset ? (int)((step / 8) % 2) : look.sleep ? 2 : kBob[look.hurry ? (i * 2) % 16 : i];
   int ox = X0 + (umbrella ? 0 : 4), oy = Y0 + 14 + bob;
 
   g->fillRect(X0, Y0, W, H, C_BLACK);
 
   // Sky.
-  if (look.sky == SKY_STARS) {
+  if (look.headset) {
+    // indoors: no sky
+  } else if (look.sky == SKY_STARS) {
     for (uint8_t k = 0; k < 5; k++) {
       bool bright = ((step / 3) + k) % 4 == 0;
       g->fillRect(X0 + kStars[k][0], Y0 + kStars[k][1], bright ? 2 : 1, bright ? 2 : 1,
                   bright ? C_WHITE : C_DGRAY);
-    }
-  } else if (look.sky == SKY_SUN && !look.hurry) {
-    uint16_t c = cdRgb(255, 200, 40);
-    g->fillCircle(X0 + 9, Y0 + 9, 5, c);
-    for (int k = 0; k < 8; k++) {
-      if ((k + step / 4) % 2) continue;              // rays twinkle
-      float a = k * (float)PI / 4;
-      g->drawLine(X0 + 9 + (int)(8 * cosf(a)), Y0 + 9 + (int)(8 * sinf(a)),
-                  X0 + 9 + (int)(11 * cosf(a)), Y0 + 9 + (int)(11 * sinf(a)), c);
     }
   }
   // The umbrella: canopy over the raised hand, rain does not fall under it.
@@ -375,6 +373,37 @@ void cpAstronaut(Arduino_GFX* g, uint32_t step, const AstroLook& look, int x0, i
     for (int c = 6; c <= 9; c++) px(c, 2, glove);      // fingertips
     if ((step / 6) % 2) cdText(g, &commuteBold16, "?!", X0 + 2, Y0 + 16, C_RED);
   }
+  if (look.headset) {                                 // on a call, at a desk
+    uint16_t cup = cdRgb(60, 64, 80), pad = cdRgb(240, 70, 70);
+    for (int c = 5; c <= 10; c++) px(c, -1, cup);     // band over the helmet
+    px(4, 0, cup); px(11, 0, cup); px(3, 1, cup); px(12, 1, cup);
+    px(3, 2, cup); px(12, 2, cup);
+    for (int r = 3; r <= 5; r++) { px(2, r, cup); px(13, r, cup); }
+    px(2, 4, pad); px(13, 4, pad);
+    px(2, 6, cup); px(3, 7, cup);
+    px(4, 7, (step / 4) % 2 ? C_GREEN : cdRgb(20, 110, 40));   // mic light
+
+    // The desk stands still while the astronaut nods behind it.
+    const int dy = Y0 + 14 + 12 * 3;                  // desk top
+    g->fillRect(X0, dy + 4, W, H - (dy + 4 - Y0), C_BLACK);          // legs hidden
+    g->fillRect(X0 + 1, dy, W - 2, 4, cdRgb(190, 130, 70));          // top
+    g->fillRect(X0 + 5, dy + 4, W - 10, 24, cdRgb(120, 78, 40));     // front panel
+    // Laptop, seen from behind, its logo lit.
+    const int lx = X0 + 4 + 5 * 3;
+    g->fillRect(lx, dy - 13, 18, 13, cdRgb(150, 155, 170));
+    g->fillRect(lx + 7, dy - 9, 4, 4, C_WHITE);
+    // A mug with steam.
+    g->fillRect(X0 + 51, dy - 8, 6, 8, C_WHITE);
+    g->fillRect(X0 + 57, dy - 6, 2, 4, C_WHITE);
+    int st = (step / 2) % 4;
+    g->fillRect(X0 + 52 + st % 2, dy - 11 - st, 1, 2, C_GRAY);
+    g->fillRect(X0 + 55 - st % 2, dy - 10 - (st + 2) % 4, 1, 2, C_GRAY);
+    // Speech bubble: one to three dots while it talks.
+    g->fillRoundRect(X0 + 34, Y0, 25, 11, 3, C_WHITE);
+    g->fillTriangle(X0 + 38, Y0 + 10, X0 + 43, Y0 + 10, X0 + 37, Y0 + 14, C_WHITE);
+    int dots = (step / 3) % 4;
+    for (int k = 0; k < dots; k++) g->fillRect(X0 + 39 + k * 6, Y0 + 4, 3, 3, cdRgb(40, 42, 54));
+  }
   switch (look.hat) {
     case HAT_SANTA: {
       uint16_t red = cdRgb(215, 40, 50), white = cdRgb(245, 245, 245);
@@ -411,6 +440,46 @@ void cpAstronaut(Arduino_GFX* g, uint32_t step, const AstroLook& look, int x0, i
     }
     default: break;
   }
+}
+
+// ===========================================================================
+// Meeting: a red "IN A MEETING" band, then whether the camera is on, when
+// the meeting started, and the astronaut on a call
+// ===========================================================================
+void cpMeeting(Arduino_GFX* g, bool camera, time_t since) {
+  const int kBand = 96;
+  g->fillRect(0, 0, 240, kBand, cdRgb(200, 20, 30));
+  cdTextCentered(g, &commuteBold18, "IN A", 120, 30, C_WHITE);
+  cdTextCentered(g, &commuteHead, "MEETING", 120, 78, C_WHITE);
+
+  uint16_t col = camera ? cdRgb(255, 60, 60) : cdRgb(255, 170, 0);
+  // A video camera: body and lens; struck through when it is off.
+  const int ix = 12, iy = 114;
+  g->fillRoundRect(ix, iy, 38, 30, 5, col);
+  g->fillTriangle(ix + 40, iy + 15, ix + 54, iy + 4, ix + 54, iy + 26, col);
+  if (camera) {
+    g->fillCircle(ix + 11, iy + 10, 4, C_WHITE);       // recording light
+  } else {
+    for (int d = -4; d <= 4; d++)
+      g->drawLine(ix - 2, iy + 34 + d, ix + 56, iy - 4 + d, abs(d) <= 1 ? col : C_BLACK);
+  }
+  cdText(g, &commuteBold18, "CAMERA", 78, 126, C_WHITE);
+  cdText(g, &commuteHead, camera ? "ON" : "OFF", 78, 166, col);
+
+  if (since) {
+    char hm[8];
+    cdHHMM(since, hm, sizeof(hm));
+    cdText(g, &commuteReg16, "Started at", 12, 196, C_GRAY);
+    // The 44 px digit font has no colon: draw the two dots between the pairs.
+    hm[2] = 0;
+    int x = 12, base = 236;
+    cdText(g, &commuteNum, hm, x, base, C_WHITE);
+    x += cdTextW(g, &commuteNum, hm) + 7;
+    g->fillCircle(x, base - 23, 3, C_WHITE);
+    g->fillCircle(x, base - 7, 3, C_WHITE);
+    cdText(g, &commuteNum, hm + 3, x + 8, base, C_WHITE);
+  }
+  cpAstronaut(g, 0, cpMeetingLook(since));
 }
 
 // ===========================================================================

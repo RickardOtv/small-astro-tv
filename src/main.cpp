@@ -145,6 +145,10 @@ static uint8_t appEffectiveBrightness() {
   // A button wake press briefly lifts the screen to the manual level so a touch
   // reveals it even when night mode has dimmed or blanked the backlight.
   in.wake = g_btnWakeUntil && millis() < g_btnWakeUntil;
+#if WITH_COMMUTE
+  // The meeting screen is a sign for the household: never dimmed.
+  if (g_settings.mode == MODE_COMMUTE && g_commuteMode.meeting()) in.wake = true;
+#endif
   in.sliderPct = g_settings.brightness;
   in.nightActive = clockNightActive();
   in.nightPct = g_settings.clock.nightLevel;
@@ -262,6 +266,14 @@ static struct {
   uint32_t presses, maxGapMs, lastMs;
 } g_btnDiag = {};
 
+// The last presses, newest last: when, how long, how deep the reading went and
+// how many samples saw it. Tells a finger from electrical noise.
+struct BtnEvent { uint32_t atMs; uint16_t heldMs, minRaw, samples; };
+static const uint8_t kBtnLog = 16;
+static BtnEvent g_btnLog[kBtnLog];
+static uint8_t  g_btnLogN = 0;      // events ever logged, wraps the ring by modulo
+static uint16_t g_btnMin = 0, g_btnSamples = 0;   // of the press in progress
+
 static void buttonService() {
   static bool     inited   = false;
   static uint16_t thrDown  = 0;       // press  when median < thrDown
@@ -300,6 +312,7 @@ static void buttonService() {
   uint16_t m = a > b ? (b > c ? b : (a > c ? c : a))
                      : (a > c ? a : (b > c ? c : b));
   g_btnDiag.raw = m;
+  if (stable) { if (m < g_btnMin) g_btnMin = m; if (g_btnSamples < 0xFFFF) g_btnSamples++; }
 
   bool wantDown = stable ? (m < thrUp) : (m < thrDown);
   if (wantDown == stable) { run = 0; return; }
@@ -309,8 +322,15 @@ static void buttonService() {
   if (++run < BTN_CONFIRM) return;
   run = 0;
   stable = wantDown;
-  if (stable) { downAt = millis(); g_btnDiag.presses++; return; }   // press start: decide on release
+  if (stable) {                       // press start: decide on release
+    downAt = millis(); g_btnDiag.presses++;
+    g_btnMin = m; g_btnSamples = 0;
+    return;
+  }
   uint32_t held = millis() - downAt;
+  g_btnLog[g_btnLogN++ % kBtnLog] = {downAt, (uint16_t)(held > 0xFFFF ? 0xFFFF : held), g_btnMin, g_btnSamples};
+  // An electrical blip: far shorter than any tap, or stretched by a busy loop.
+  if (held < BTN_MIN_MS || g_btnSamples < BTN_MIN_SAMPLES) return;
   buttonAction(held >= BTN_LONG_MS ? g_settings.button.longAction
                                    : g_settings.button.shortAction);
 }
@@ -326,6 +346,13 @@ void appButtonDiag(JsonObject o) {
   o["presses"] = g_btnDiag.presses;
   o["maxGapMs"] = g_btnDiag.maxGapMs;
   g_btnDiag.maxGapMs = 0;
+  JsonArray log = o["log"].to<JsonArray>();   // [seconds ago, held ms, lowest reading, samples]
+  uint8_t n = g_btnLogN < kBtnLog ? g_btnLogN : kBtnLog;
+  for (uint8_t i = 0; i < n; i++) {
+    const BtnEvent& e = g_btnLog[(uint8_t)(g_btnLogN - n + i) % kBtnLog];
+    JsonArray a = log.add<JsonArray>();
+    a.add((millis() - e.atMs) / 1000); a.add(e.heldMs); a.add(e.minRaw); a.add(e.samples);
+  }
 }
 #else
 void appButtonDiag(JsonObject o) { o["present"] = false; }

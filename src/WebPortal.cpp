@@ -211,6 +211,8 @@ static void handleCommuteGet() {
   if (!requireAuth()) return;
   JsonDocument doc;
   doc["page"] = g_commuteMode.page();
+  doc["meeting"] = g_commuteMode.meeting();
+  doc["camera"] = g_commuteMode.meetingCamera();
   commuteDiag(doc["data"].to<JsonObject>());
   appButtonDiag(doc["button"].to<JsonObject>());
   sendJson(doc);
@@ -230,6 +232,17 @@ static void handleCommuteWater() {
   JsonDocument out;
   out["watered"] = mask;
   sendJson(out);
+}
+
+// POST /api/commute/meeting {"on":bool,"camera":bool}: the meeting screen.
+// Kept in memory only: a restart ends the meeting.
+static void handleCommuteMeeting() {
+  if (!requireAuth()) return;
+  JsonDocument doc;
+  if (deserializeJson(doc, server.arg("plain"))) { server.send(400, "text/plain", "bad json"); return; }
+  g_commuteMode.setMeeting(doc["on"] | false, doc["camera"] | false);
+  appApplyBrightness();
+  server.send(200, "application/json", "{\"ok\":true}");
 }
 
 // POST /api/commute/page {"page":n} or {"next":true}: switch screens.
@@ -698,6 +711,7 @@ void webPortalBegin(Settings& settings) {
   server.on("/api/commute", HTTP_GET, handleCommuteGet);
   server.on("/api/commute/page", HTTP_POST, handleCommutePage);
   server.on("/api/commute/water", HTTP_POST, handleCommuteWater);
+  server.on("/api/commute/meeting", HTTP_POST, handleCommuteMeeting);
 #endif
   server.on("/api/scan", HTTP_GET, handleScan);
   server.on("/api/reboot", HTTP_POST, handleReboot);

@@ -39,10 +39,13 @@ void cpInfo(Arduino_GFX* g, const Settings& s, const CommuteInfo& info);
 // showWatered() flag: hold found nothing to water (plant bits are 0..MAX_PLANTS-1).
 static const uint8_t kPlantsNoneDue = 0x80;
 void cpPlants(Arduino_GFX* g, const Settings& s, time_t now, uint8_t watered);
+// Not a page: takes the screen over while a meeting is on. `since` = when it
+// started, 0 if the clock was not set then.
+void cpMeeting(Arduino_GFX* g, bool camera, time_t since);
 
 // The astronaut dresses for the weather and the season, waves when it is time
 // to leave, sleeps in night mode and facepalms at a cancelled trip.
-enum AstroSky : uint8_t { SKY_STARS, SKY_SUN, SKY_RAIN, SKY_SNOW };
+enum AstroSky : uint8_t { SKY_STARS, SKY_RAIN, SKY_SNOW };
 enum AstroHat : uint8_t { HAT_NONE, HAT_SANTA, HAT_LUCIA, HAT_PARTY, HAT_FLOWERS };
 struct AstroLook {
   AstroSky sky;
@@ -51,8 +54,10 @@ struct AstroLook {
   bool     sleep;      // night mode is dimming the screen
   bool     facepalm;   // the next trip is cancelled
   AstroHat hat;        // December, Lucia, birthday, Midsummer
+  bool     headset;    // in a meeting
 };
 AstroLook cpAstroLook(const Settings& s, time_t now);   // now = 0: clock not set
+AstroLook cpMeetingLook(time_t now);                    // awake, headset on
 
 // Home screen: the astronaut's corner, right of the trip box, under the line.
 // Drawn at (x0, y0): the corner on the screen, or 0,0 in its own buffer.

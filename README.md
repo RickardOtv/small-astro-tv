@@ -43,6 +43,9 @@ holding waters the plants).
   Midsummer Eve, a party hat on your birthday.
 - **Plants**: hold the button on the Plants screen to water everything due by
   tomorrow. When one is due, Home shows "Water Basil" (or "Water 2 plants") in place of the weekday.
+- **Meeting**: start one in the Commute tab and the screen shows IN A MEETING,
+  whether the camera is on, and when it started, until you end it there or
+  hold the button. Taps are ignored meanwhile, and it is never dimmed.
 - **Night dimming** in the Display tab, e.g. 19:00 to 08:00.
 
 ## Install

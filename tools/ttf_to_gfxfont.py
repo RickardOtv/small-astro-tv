@@ -12,7 +12,7 @@ variable font's wght axis) and the character range. Text fonts cover Latin-1
 import sys
 from PIL import Image, ImageDraw, ImageFont
 
-# name, px size, weight, first, last
+# name, px size, weight, first, last[, extra px between letters]
 FONTS = [
     ("commuteTime",  68, 600, 0x30, 0x3A),   # 0-9 and ':'
     ("commuteNum",   44, 600, 0x2D, 0x39),   # '-' '.' '/' 0-9
@@ -22,6 +22,7 @@ FONTS = [
     ("commuteReg16",  16, 450, 0x20, 0xFF),
     ("commuteBold13", 13, 650, 0x20, 0xFF),   # the hourly row: 30 px columns
     ("commuteReg12",  12, 500, 0x20, 0xFF),
+    ("commuteHead",  42, 750, 0x41, 0x5A, 3),   # A-Z, 3 px wider apart: the meeting screen
 ]
 THRESHOLD = 110   # 0-255: lower = bolder 1-bit glyphs
 
@@ -46,7 +47,7 @@ def load(path, size, weight):
     return f
 
 
-def render(path, name, size, weight, first, last):
+def render(path, name, size, weight, first, last, track=0):
     font = load(path, size, weight)
     ascent, descent = font.getmetrics()
     bitmap = bytearray()
@@ -74,7 +75,7 @@ def render(path, name, size, weight, first, last):
         else:
             w = h = 0
             x0 = y0 = 0
-        glyphs.append((offset, w, h, adv, x0, y0))
+        glyphs.append((offset, w, h, adv + track if adv else 0, x0, y0))
 
     out = [f"// {name}: {size}px, weight {weight}, 0x{first:02X}-0x{last:02X}"]
     out.append(f"static const uint8_t {name}Bitmaps[] PROGMEM = {{")

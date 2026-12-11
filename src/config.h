@@ -163,6 +163,8 @@
 #define BTN_ACT_MAX        BTN_ACT_ACK
 
 #define BTN_LONG_MS        600 // press held >= this many ms is a long press
+#define BTN_MIN_MS          40 // shorter is noise (seen: 18 ms), not a finger (a quick tap: 80 ms)
+#define BTN_MIN_SAMPLES      8 // and so is one seen in fewer readings (noise: 3-4, a quick tap: 13)
 #define BTN_INFO_MS       4000 // how long the network-info screen stays up
 #define BTN_WAKE_MS       5000 // how long a wake press keeps the screen lit
 #define BTN_CONFIRM          3 // consecutive agreeing samples required to flip state

@@ -1,9 +1,11 @@
 // CommuteMode.h — the commute screens: home (time, weather, quickest trip,
 // astronaut), the next hours, the week, trips in detail and device info. A
 // button tap steps to the next screen (nextPage), a long press returns home.
-// Nothing rotates on its own. Screens are drawn off-screen, then sent to the
+// Nothing rotates on its own. A meeting, started from the web UI, takes the
+// screen over until it is ended there or by a long press. Screens are drawn off-screen, then sent to the
 // panel in one go, so they never flicker.
 #pragma once
+#include <time.h>
 #include "Mode.h"
 #include "config.h"
 
@@ -27,6 +29,10 @@ class CommuteMode : public DisplayMode {
   bool longPress(Settings& s);
   void showWatered(uint8_t mask);   // splash after watering from the web UI
   uint8_t page() const { return page_; }
+  // Meeting screen: on/off, and whether the camera is on.
+  void setMeeting(bool on, bool camera);
+  bool meeting() const { return meeting_; }
+  bool meetingCamera() const { return meetingCam_; }
 
  private:
   uint8_t  page_ = 0;
@@ -39,6 +45,9 @@ class CommuteMode : public DisplayMode {
   Arduino_Canvas* astro_ = nullptr;   // off-screen buffer for the astronaut corner
   uint8_t  wateredMask_ = 0;          // plants in the watering splash
   uint32_t wateredAtMs_ = 0;
+  bool     meeting_ = false;
+  bool     meetingCam_ = false;
+  time_t   meetingSince_ = 0;         // 0: the clock was not set at the start
 };
 
 extern CommuteMode g_commuteMode;

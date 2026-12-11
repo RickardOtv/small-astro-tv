@@ -311,6 +311,13 @@ small.hint{display:block;color:var(--mut);margin-top:4px;font-size:12px}
 
  <!-- COMMUTE (feature, personal mod) -->
  <section id="commute" class="tab">
+  <div class="card"><h2>Meeting</h2>
+   <div id="cmMeet" style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sec" onclick="cmMeeting(true,true)">Start, camera on</button>
+    <button class="btn sec" onclick="cmMeeting(true,false)">Start, camera off</button>
+    <button class="btn sec" onclick="cmMeeting(false,false)">End meeting</button></div>
+   <small class="hint" id="cmMeetState"></small>
+   <small class="hint">Shows IN A MEETING on the screen, and whether the camera is on, until you end it here or hold the touch button. Taps are ignored meanwhile.</small>
+  </div>
   <div class="card"><h2>Screen</h2>
    <div id="cmPages" style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sec" onclick="cmPage(0)">Home</button>
     <button class="btn sec" onclick="cmPage(1)">Hours</button>
@@ -499,7 +506,7 @@ function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');setTi
 var CM_PAGES=['Home','Hours','Week','Trips','Plants','Info'];
 function cmShow(d){var el=$('cmState');if(!el)return;var x=d.data||{};
  el.textContent='On screen: '+(CM_PAGES[d.page]||d.page)+'  · trips: '+(x.tripStatus||'-')+(x.tripsKept!=null?' ('+x.tripsKept+')':'')+'  · weather: '+(x.weatherOk?'ok':'-');
- [].forEach.call($('cmPages').children,function(b,i){b.classList.toggle('sec',i!==d.page&&i<CM_PAGES.length)})}
+ [].forEach.call($('cmPages').children,function(b,i){b.classList.toggle('sec',i!==d.page&&i<CM_PAGES.length)});cmMeetShow(d)}
 // Plants: one row per slot (name, every N days, last watered, Water button).
 var CM_PLANTS=4;
 function cmDays(at){var a=new Date(at*1000),b=new Date();a.setHours(12,0,0,0);b.setHours(12,0,0,0);return Math.round((b-a)/864e5)}
@@ -513,6 +520,10 @@ function cmPlantsShow(pl){var el=$('cmPlants');if(!el)return;var h='';
  for(var k=0;k<CM_PLANTS;k++){var q=(pl||[])[k]||{};sv('cmPlName'+k,q.name||'');sv('cmPlEvery'+k,q.every||7);}}
 function cmWater(i){j('/api/commute/water',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plant:i})}).then(function(d){toast(d.watered?'Watered':'Nothing watered');return j('/api/config')}).then(function(c){var pl=((c||{}).commute||{}).plants||[];
  for(var k=0;k<CM_PLANTS;k++){var e=$('cmPlAgo'+k),p=pl[k]||{};if(e&&p.name&&p.at)e.textContent=cmDays(p.at)===0?'watered today':'watered '+cmDays(p.at)+' d ago'}}).catch(function(e){toast(e.message)})}
+function cmMeetShow(d){var el=$('cmMeetState');if(!el)return;
+ el.textContent=d.meeting?'Meeting on, camera '+(d.camera?'on':'off'):'No meeting';
+ var b=$('cmMeet').children;b[0].classList.toggle('sec',!(d.meeting&&d.camera));b[1].classList.toggle('sec',!(d.meeting&&!d.camera))}
+function cmMeeting(on,cam){j('/api/commute/meeting',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:on,camera:cam})}).then(cmRefresh).catch(function(e){toast(e.message)})}
 function cmRefresh(){return j('/api/commute').then(cmShow).catch(function(){})}
 function cmPage(n){j('/api/commute/page',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(n<0?{next:true}:{page:n})}).then(cmRefresh).catch(function(e){toast(e.message)})}
 function j(url,opt){return fetch(url,opt).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Request failed');return d})})}
