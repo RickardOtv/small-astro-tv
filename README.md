@@ -4,13 +4,11 @@
 the next Västtrafik trip, with a pixel astronaut.</p>
 
 <p align="center">
-  <img src="docs/small-astro-tv/overview.png" alt="Home, Home in the rain, Hours, Week and Trips screens" width="100%" />
-</p>
-
-<p align="center">
-  <img src="docs/small-astro-tv/home.png" alt="Home: time, weather, next trip and the astronaut" width="30%" />
-  <img src="docs/small-astro-tv/rain.png" alt="Home in the rain: the astronaut holds an umbrella and wears a scarf" width="30%" />
-  <img src="docs/small-astro-tv/plants.png" alt="Plants: a 2x2 grid of pot plants with watering status" width="30%" />
+  <img src="docs/small-astro-tv/rain.png" alt="Home: time, weather, next trip and the astronaut, here with an umbrella in the rain" width="19%" />
+  <img src="docs/small-astro-tv/hours.png" alt="Hours: the next 8 hours of weather" width="19%" />
+  <img src="docs/small-astro-tv/week.png" alt="Week: seven days of weather" width="19%" />
+  <img src="docs/small-astro-tv/trips.png" alt="Trips: the next three trips" width="19%" />
+  <img src="docs/small-astro-tv/plants.png" alt="Plants: a 2x2 grid of pot plants with watering status" width="19%" />
 </p>
 
 <p align="center"><sub>Rendered from the firmware's own drawing code; stops, trips and plants are examples.</sub></p>
@@ -61,13 +59,12 @@ holding waters the plants).
 ## Web page
 
 <p align="center">
-  <img src="docs/small-astro-tv/web-base.png" alt="Base tab: no meeting, screen buttons, plants and next trip tiles" width="23%" />
-  <img src="docs/small-astro-tv/web-meeting.png" alt="Base tab during a meeting: red card, camera on, end time" width="23%" />
-  <img src="docs/small-astro-tv/web-screens.png" alt="Screens tab: a live picture of the TV and the list of screens" width="23%" />
-  <img src="docs/small-astro-tv/web-settings.png" alt="Settings tab: a menu of the settings pages" width="23%" />
+  <img src="docs/small-astro-tv/web-meeting.png" alt="Base tab during a meeting: red card, camera on, end time" width="30%" />
+  <img src="docs/small-astro-tv/web-screens.png" alt="Screens tab: a live picture of the TV and the list of screens" width="30%" />
+  <img src="docs/small-astro-tv/web-settings.png" alt="Settings tab: a menu of the settings pages" width="30%" />
 </p>
 
-<p align="center"><sub>Base, Base during a meeting, Screens and Settings, on a phone. Example data.</sub></p>
+<p align="center"><sub>Base during a meeting, Screens and Settings, on a phone. Example data.</sub></p>
 
 ## Install
 
