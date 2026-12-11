@@ -169,6 +169,7 @@ small.hint{display:block;color:var(--mut);margin-top:6px;font-size:12px;line-hei
    <button class="rw" data-t="status">Status<span>&rsaquo;</span></button>
    <button class="rw" data-t="update">Update and backup<span>&rsaquo;</span></button>
    <button class="rw" data-t="password">Password<span>&rsaquo;</span></button></div></div>
+  <button class="b" style="width:100%" onclick="logout()">Log out</button>
  </section>
 
  <!-- STATUS -->
@@ -673,7 +674,8 @@ function cmWater(i){j('/api/commute/water',post({plant:i})).then(function(d){toa
  for(var k=0;k<CM_PLANTS;k++){var e=$('cmPlAgo'+k),p=pl[k]||{};if(e&&p.name&&p.at)e.textContent=cmDays(p.at)===0?'watered today':'watered '+cmDays(p.at)+' d ago'}}).catch(function(e){toast(e.message)})}
 function cmRefresh(){return j('/api/commute').then(cmShow).catch(function(){M.off=1;headShow()})}
 function cmPage(n){j('/api/commute/page',post(n<0?{next:true}:{page:n})).then(cmRefresh).catch(function(e){toast(e.message)})}
-function j(url,opt){return fetch(url,opt).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Request failed');return d})})}
+function j(url,opt){return fetch(url,opt).then(function(r){if(r.status===401)location.reload();   // saved login gone: to the login page
+ return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Request failed');return d})})}
 
 // tabs
 // Astro: the firmware's sprite as rects, five base-36 digits each (x, y+3, w,
@@ -933,6 +935,8 @@ function authRemove(){
  j('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({auth:{removePass:true}})})
   .then(function(){authShow(false);toast('Password removed: the page is open again')})
   .catch(function(e){toast('Could not remove the password: '+e.message)})}
+// Forgets the saved login on this phone; the reload lands on the login page.
+function logout(){fetch('/api/logout',{method:'POST'}).then(function(){location.reload()}).catch(function(){toast('Lost contact with the TV.')})}
 // password end
 function collect(){
  var o={

@@ -5,6 +5,7 @@
 #include <LittleFS.h>
 #include "webui.h"
 #include "webicon.h"
+#include "weblogin.h"
 #include "StatusJson.h"
 #include "Net.h"
 #include "Gfx.h"
@@ -46,6 +47,7 @@ extern void appApplyBrightness();   // main.cpp: re-resolve effective brightness
 extern int  appBacklightSteps();    // main.cpp: backlight level now, 0..255
 
 #ifdef ESP32
+#include <mbedtls/sha256.h>
 // The ESP32 server keeps one login nonce and makes a new one for every
 // refused request, which cancels the login of every other page, app or tool
 // talking to the device: two of them (a browser tab and the home screen app,
@@ -127,11 +129,60 @@ static bool guardRequest() {
 //     password and which only ever redirect,
 //   - /api/usage, the daemon's push endpoint, which has no way to carry
 //     credentials and only writes the numbers on the screen.
+//
+// Saved login (ESP32): a phone's home screen app forgets the digest login
+// every time it is closed, so a good login also hands out a cookie that
+// stands in for it for a year. The page itself never asks with the browser's
+// own box: without a login it is the login page (weblogin.h), which works the
+// cookie out from what is typed and posts it to /api/login. Tools keep using
+// digest on the API. Its value is a hash of the user, the password
+// and this device's address: nothing is stored, and a new password ends every
+// saved login. It travels in clear on the LAN like the rest of the page;
+// whoever records it gets in until the password changes, but not the password.
+#ifdef ESP32
+static String loginCookie() {
+  String in = "astro:" + S->auth.user + ":" + S->auth.pass + ":" + WiFi.macAddress();
+  uint8_t h[32];
+  mbedtls_sha256((const uint8_t*)in.c_str(), in.length(), h, 0);
+  char hex[33];
+  for (uint8_t i = 0; i < 16; i++) snprintf(hex + i * 2, 3, "%02x", h[i]);
+  return String("astro=") + hex;
+}
+#endif
+
+// A stored password is the lock: true when there is none, or the request
+// carries the saved login or a good digest login. Answers nothing.
+static bool loginOk() {
+  if (!S->auth.pass.length()) return true;
+#ifdef ESP32
+  const String want = loginCookie(), got = server.header("Cookie");
+  int at = got.indexOf(want);
+  if (at >= 0 && (at + want.length() == got.length() || got[at + want.length()] == ';')) return true;
+  if (!server.authenticate(S->auth.user.c_str(), S->auth.pass.c_str())) return false;
+  server.sendHeader("Set-Cookie", want + "; Max-Age=31536000; Path=/; HttpOnly; SameSite=Strict");
+  return true;
+#else
+  return server.authenticate(S->auth.user.c_str(), S->auth.pass.c_str());
+#endif
+}
+
 // Returns true when the request may proceed; on false it has already answered.
 static bool requireAuth() {
   if (!guardRequest()) return false;
-  if (!S->auth.pass.length()) return true;   // a stored password is the lock
-  if (server.authenticate(S->auth.user.c_str(), S->auth.pass.c_str())) return true;
+  if (loginOk()) return true;
+#ifdef ESP32
+  if (server.method() == HTTP_GET && server.uri() == "/") {   // the page: show the login page
+    String page = FPSTR(WEBLOGIN_HTML);
+    page.replace("%SALT%", WiFi.macAddress());
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "text/html", page);
+    return false;
+  }
+  if (server.header("Cookie").indexOf("astro=") >= 0) {       // the page, its saved login no longer good:
+    server.send(401, "text/plain", "login again");            // no browser box, it reloads into the login page
+    return false;
+  }
+#endif
 #ifdef ESP32
   server.requestLogin(AUTH_REALM, "Authentication required");
 #else
@@ -147,6 +198,33 @@ static void sendJson(JsonDocument& doc, int code = 200) {
   serializeJson(doc, out);
   server.send(code, "application/json", out);
 }
+
+#ifdef ESP32
+// POST /api/login {"key":"<32 hex>"}: the login page's answer. Right: the
+// saved login is set. Wrong: refused, and nothing is tried again for a second.
+static void handleLogin() {
+  static uint32_t lastBad = 0;
+  if (!guardRequest()) return;
+  if (lastBad && millis() - lastBad < 1000) { server.send(429, "text/plain", "wait"); return; }
+  JsonDocument doc;
+  deserializeJson(doc, server.arg("plain"));
+  const String want = loginCookie();
+  if (!S->auth.pass.length() || want != String("astro=") + (const char*)(doc["key"] | "")) {
+    lastBad = millis() | 1;
+    server.send(403, "text/plain", "no");
+    return;
+  }
+  server.sendHeader("Set-Cookie", want + "; Max-Age=31536000; Path=/; HttpOnly; SameSite=Strict");
+  server.send(200, "application/json", "{\"ok\":true}");
+}
+
+// POST /api/logout: forgets the saved login on this phone or browser only.
+static void handleLogout() {
+  if (!guardRequest()) return;
+  server.sendHeader("Set-Cookie", "astro=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict");
+  server.send(200, "application/json", "{\"ok\":true}");
+}
+#endif
 
 static void handleRoot() {
   if (!requireAuth()) return;
@@ -746,9 +824,7 @@ static void handleUpdateUpload() {
   static bool allowed = false;
   HTTPUpload& up = server.upload();
   if (up.status == UPLOAD_FILE_START) {
-    allowed = guardAllowed() &&
-              (!S->auth.pass.length() ||
-               server.authenticate(S->auth.user.c_str(), S->auth.pass.c_str()));
+    allowed = guardAllowed() && loginOk();
   }
   if (!allowed) return;
   if (up.status == UPLOAD_FILE_START) {
@@ -790,6 +866,10 @@ void webPortalBegin(Settings& settings) {
   themeWebBegin(server, settings, requireAuth, guardAllowed);
 #endif
   server.on("/", HTTP_GET, handleRoot);
+#ifdef ESP32
+  server.on("/api/login", HTTP_POST, handleLogin);
+  server.on("/api/logout", HTTP_POST, handleLogout);
+#endif
   server.on("/api/config", HTTP_GET, handleGetConfig);
   server.on("/api/config", HTTP_POST, handlePostConfig);
   server.on("/api/status", HTTP_GET, handleStatus);
@@ -832,8 +912,8 @@ void webPortalBegin(Settings& settings) {
 #if defined(SMALLTV_FAMILY_ESP8266)
   server.collectHeaders("Origin", "Sec-Fetch-Site");   // variadic, keeps Authorization
 #else
-  static const char* kGuardHeaders[] = {"Origin", "Sec-Fetch-Site"};
-  server.collectHeaders(kGuardHeaders, 2);
+  static const char* kGuardHeaders[] = {"Origin", "Sec-Fetch-Site", "Cookie"};
+  server.collectHeaders(kGuardHeaders, 3);
 #endif
 
   server.begin();

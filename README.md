@@ -50,6 +50,12 @@ holding waters the plants).
 - **Web page**: made for a phone. Base (meeting, pick a screen, water a plant,
   next trip), Screens (a live picture of the TV) and Settings. Add it to the
   home screen to use it like an app.
+- **Login**: with a password set, the page opens on its own login page. A good
+  login is saved on that phone for a year, or until the password changes; Log
+  out at the bottom of Settings forgets it. The password is hashed in the
+  browser and not sent. The connection is plain HTTP, so someone recording
+  traffic on your Wi-Fi could reuse a saved login until the password changes.
+  Scripts and curl keep using digest on the API.
 - **Night dimming** under Settings, Display, e.g. 19:00 to 08:00.
 
 ## Install
@@ -67,7 +73,7 @@ You need a GeekMagic SmallTV Pro (classic ESP32, 8 MB, touch button on top).
    The key stays on the device; it is never read back or built in.
 4. **Location** for the weather: Display tab, "Clock & night mode" card (defaults to Gothenburg).
 5. **Plants**: names and how often each wants water, in the Commute tab.
-6. Set a web UI password in the System tab.
+6. Set a web UI password under Settings, Password.
 
 Upstream's [flashing guide](https://giovi321.github.io/smalltv-mod/getting-started/flashing/)
 covers backups and recovery over the UART header.
