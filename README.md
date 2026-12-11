@@ -4,12 +4,15 @@
 the next Västtrafik trip, with a pixel astronaut.</p>
 
 <p align="center">
-  <img src="docs/small-astro-tv/rain.png" alt="Home: time, weather, next trip and the astronaut, here with an umbrella in the rain" width="16%" />
-  <img src="docs/small-astro-tv/hours.png" alt="Hours: the next 8 hours of weather" width="16%" />
-  <img src="docs/small-astro-tv/week.png" alt="Week: seven days of weather" width="16%" />
-  <img src="docs/small-astro-tv/trips.png" alt="Trips: the next three trips" width="16%" />
-  <img src="docs/small-astro-tv/plants.png" alt="Plants: a 2x2 grid of pot plants with watering status" width="16%" />
-  <img src="docs/small-astro-tv/meeting.png" alt="In a meeting: red banner, camera on, until when, the astronaut on a call" width="16%" />
+  <img src="docs/small-astro-tv/rain.png" alt="Home: time, weather, next trip and the astronaut, here with an umbrella in the rain" width="36%" />
+</p>
+
+<p align="center">
+  <img src="docs/small-astro-tv/hours.png" alt="Hours: the next 8 hours of weather" width="19%" />
+  <img src="docs/small-astro-tv/week.png" alt="Week: seven days of weather" width="19%" />
+  <img src="docs/small-astro-tv/trips.png" alt="Trips: the next three trips" width="19%" />
+  <img src="docs/small-astro-tv/plants.png" alt="Plants: a 2x2 grid of pot plants with watering status" width="19%" />
+  <img src="docs/small-astro-tv/meeting.png" alt="In a meeting: red banner, camera on, until when, the astronaut on a call" width="19%" />
 </p>
 
 <p align="center"><sub>Rendered from the firmware's own drawing code; stops, trips and plants are examples.</sub></p>
