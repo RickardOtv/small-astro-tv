@@ -58,6 +58,17 @@ holding waters the plants).
   Scripts and curl keep using digest on the API.
 - **Night dimming** under Settings, Display, e.g. 19:00 to 08:00.
 
+## Web page
+
+<p align="center">
+  <img src="docs/small-astro-tv/web-base.png" alt="Base tab: no meeting, screen buttons, plants and next trip tiles" width="23%" />
+  <img src="docs/small-astro-tv/web-meeting.png" alt="Base tab during a meeting: red card, camera on, end time" width="23%" />
+  <img src="docs/small-astro-tv/web-screens.png" alt="Screens tab: a live picture of the TV and the list of screens" width="23%" />
+  <img src="docs/small-astro-tv/web-settings.png" alt="Settings tab: a menu of the settings pages" width="23%" />
+</p>
+
+<p align="center"><sub>Base, Base during a meeting, Screens and Settings, on a phone. Example data.</sub></p>
+
 ## Install
 
 You need a GeekMagic SmallTV Pro (classic ESP32, 8 MB, touch button on top).
