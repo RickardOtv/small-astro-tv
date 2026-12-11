@@ -29,10 +29,19 @@ class CommuteMode : public DisplayMode {
   bool longPress(Settings& s);
   void showWatered(uint8_t mask);   // splash after watering from the web UI
   uint8_t page() const { return page_; }
-  // Meeting screen: on/off, and whether the camera is on.
+  // Meeting screen: on/off, and whether the camera is on. An end time
+  // (0 = none) ends the meeting by itself.
   void setMeeting(bool on, bool camera);
+  void setMeetingUntil(time_t until);
   bool meeting() const { return meeting_; }
   bool meetingCamera() const { return meetingCam_; }
+  time_t meetingSince() const { return meetingSince_; }
+  time_t meetingUntil() const { return meetingUntil_; }
+
+  // The screen as it is now, strip by strip from the bottom row up (the order
+  // a BMP wants). False, with nothing sent, if the strip buffer does not fit.
+  typedef void (*StripSink)(uint16_t* buf, int16_t w, int16_t y0, int16_t rows, void* ctx);
+  bool screenshot(const Settings& s, StripSink sink, void* ctx);
 
  private:
   uint8_t  page_ = 0;
@@ -48,6 +57,7 @@ class CommuteMode : public DisplayMode {
   bool     meeting_ = false;
   bool     meetingCam_ = false;
   time_t   meetingSince_ = 0;         // 0: the clock was not set at the start
+  time_t   meetingUntil_ = 0;         // 0: no end time
 };
 
 extern CommuteMode g_commuteMode;

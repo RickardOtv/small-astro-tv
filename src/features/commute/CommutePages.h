@@ -40,8 +40,8 @@ void cpInfo(Arduino_GFX* g, const Settings& s, const CommuteInfo& info);
 static const uint8_t kPlantsNoneDue = 0x80;
 void cpPlants(Arduino_GFX* g, const Settings& s, time_t now, uint8_t watered);
 // Not a page: takes the screen over while a meeting is on. `since` = when it
-// started, 0 if the clock was not set then.
-void cpMeeting(Arduino_GFX* g, bool camera, time_t since);
+// started, 0 if the clock was not set then; `until` = when it ends, 0 = open.
+void cpMeeting(Arduino_GFX* g, bool camera, time_t since, time_t until);
 
 // The astronaut dresses for the weather and the season, waves when it is time
 // to leave, sleeps in night mode and facepalms at a cancelled trip.

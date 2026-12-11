@@ -4,6 +4,7 @@
 #include <ArduinoJson.h>
 #include <LittleFS.h>
 #include "webui.h"
+#include "webicon.h"
 #include "StatusJson.h"
 #include "Net.h"
 #include "Gfx.h"
@@ -36,6 +37,7 @@ extern void appButtonDiag(JsonObject o);
 #if WITH_COMMUTE
 #include "features/commute/CommuteClient.h"
 #include "features/commute/CommuteMode.h"
+#include <Arduino_GFX_Library.h>
 extern void appCommutePage(int page);
 #include "features/commute/CommutePlants.h"
 
@@ -43,7 +45,29 @@ extern void appCommutePage(int page);
 extern void appApplyBrightness();   // main.cpp: re-resolve effective brightness now
 extern int  appBacklightSteps();    // main.cpp: backlight level now, 0..255
 
+#ifdef ESP32
+// The ESP32 server keeps one login nonce and makes a new one for every
+// refused request, which cancels the login of every other page, app or tool
+// talking to the device: two of them (a browser tab and the home screen app,
+// say) then throw each other out for ever. This one keeps its nonce until
+// the restart, and tells a client holding an older one to just try again.
+class PortalServer : public WebServer {
+public:
+  using WebServer::WebServer;
+  void requestLogin(const char* realm, const String& msg) {
+    if (!_snonce.length()) { _snonce = _getRandomHexString(); _sopaque = _getRandomHexString(); }
+    _srealm = realm;
+    String h = "Digest realm=\"" + _srealm + "\", qop=\"auth\", nonce=\"" + _snonce + "\", opaque=\"" + _sopaque + "\"";
+    String sent = header("Authorization");
+    if (sent.length() && sent.indexOf(_snonce) < 0) h += ", stale=true";   // right password, old nonce
+    sendHeader("WWW-Authenticate", h);
+    send(401, "text/html", msg);
+  }
+};
+static PortalServer server(80);
+#else
 static WebServerClass server(80);
+#endif
 static Settings*        S = nullptr;
 static bool             g_reboot = false;
 static uint32_t         g_rebootAt = 0;
@@ -108,8 +132,12 @@ static bool requireAuth() {
   if (!guardRequest()) return false;
   if (!S->auth.pass.length()) return true;   // a stored password is the lock
   if (server.authenticate(S->auth.user.c_str(), S->auth.pass.c_str())) return true;
+#ifdef ESP32
+  server.requestLogin(AUTH_REALM, "Authentication required");
+#else
   server.requestAuthentication(HTTPAuthMethod::DIGEST_AUTH, AUTH_REALM,
                                "Authentication required");
+#endif
   return false;
 }
 
@@ -213,6 +241,25 @@ static void handleCommuteGet() {
   doc["page"] = g_commuteMode.page();
   doc["meeting"] = g_commuteMode.meeting();
   doc["camera"] = g_commuteMode.meetingCamera();
+  doc["since"] = (uint32_t)g_commuteMode.meetingSince();
+  doc["until"] = (uint32_t)g_commuteMode.meetingUntil();
+  // The next trips you can still catch, as the Trips screen picks them.
+  JsonArray trips = doc["trips"].to<JsonArray>();
+  time_t now = clockSynced() ? time(nullptr) : 0;
+  for (uint8_t i = 0; now && i < commuteTripCount() && trips.size() < 3; i++) {
+    const Trip& t = commuteTripAt(i);
+    if (t.when - now < (time_t)S->commute.walkMin * 60 - 30) continue;
+    JsonObject o = trips.add<JsonObject>();
+    o["when"] = (uint32_t)t.when;
+    o["live"] = t.realtime;
+    o["canceled"] = t.canceled;
+    if (t.legCount) {
+      o["line"] = t.legs[0].line;
+      o["bg"] = t.legs[0].bg;
+      o["fg"] = t.legs[0].fg;
+      o["delay"] = t.legs[0].delayMin;
+    }
+  }
   commuteDiag(doc["data"].to<JsonObject>());
   appButtonDiag(doc["button"].to<JsonObject>());
   sendJson(doc);
@@ -234,15 +281,54 @@ static void handleCommuteWater() {
   sendJson(out);
 }
 
-// POST /api/commute/meeting {"on":bool,"camera":bool}: the meeting screen.
+// POST /api/commute/meeting {"on":bool,"camera":bool,"until":epoch}: the
+// meeting screen. "until" (0 = open end) is kept when it is left out.
 // Kept in memory only: a restart ends the meeting.
 static void handleCommuteMeeting() {
   if (!requireAuth()) return;
   JsonDocument doc;
   if (deserializeJson(doc, server.arg("plain"))) { server.send(400, "text/plain", "bad json"); return; }
   g_commuteMode.setMeeting(doc["on"] | false, doc["camera"] | false);
+  if (!doc["until"].isNull()) g_commuteMode.setMeetingUntil((time_t)(doc["until"] | 0u));
   appApplyBrightness();
   server.send(200, "application/json", "{\"ok\":true}");
+}
+
+// GET /api/commute/screen: what the commute screen shows now, as a 16-bit
+// BMP. Sent strip by strip, so it never needs the whole picture in memory.
+static void screenSink(uint16_t* buf, int16_t w, int16_t, int16_t rows, void*) {
+  server.sendContent((const char*)buf, (size_t)w * rows * 2);
+}
+static void handleCommuteScreen() {
+  if (!requireAuth()) return;
+  Arduino_GFX* g = gfxDev();
+  if (!g) { server.send(503, "text/plain", "no screen"); return; }
+  const uint32_t w = g->width(), h = g->height(), head = 14 + 40 + 12, data = w * h * 2;
+  uint8_t b[14 + 40 + 12] = {'B', 'M'};
+  auto put = [&](uint8_t at, uint32_t v) { memcpy(b + at, &v, 4); };
+  put(2, head + data); put(10, head);
+  put(14, 40); put(18, w); put(22, h);
+  b[26] = 1; b[28] = 16; b[30] = 3;                      // 1 plane, 16 bit, bit fields
+  put(34, data);
+  put(54, 0xF800); put(58, 0x07E0); put(62, 0x001F);     // RGB565
+  server.sendHeader("Cache-Control", "no-store");
+  server.setContentLength(head + data);
+  server.send(200, "image/bmp", "");
+  server.sendContent((const char*)b, sizeof(b));
+  if (!g_commuteMode.screenshot(*S, screenSink, nullptr)) server.client().stop();   // no memory: cut it short
+}
+
+// Home screen app: the icon and the manifest. Phones fetch these without the
+// password, and there is nothing secret in them.
+static void handleIcon() {
+  server.sendHeader("Cache-Control", "max-age=86400");
+  server.send_P(200, "image/png", (PGM_P)WEBICON_PNG, WEBICON_PNG_LEN);
+}
+static void handleManifest() {
+  server.send(200, "application/manifest+json",
+    "{\"name\":\"astro tv\",\"short_name\":\"astro tv\",\"start_url\":\"/\",\"display\":\"standalone\","
+    "\"background_color\":\"#0e1116\",\"theme_color\":\"#0e1116\","
+    "\"icons\":[{\"src\":\"/icon.png\",\"sizes\":\"180x180\",\"type\":\"image/png\"}]}");
 }
 
 // POST /api/commute/page {"page":n} or {"next":true}: switch screens.
@@ -712,6 +798,9 @@ void webPortalBegin(Settings& settings) {
   server.on("/api/commute/page", HTTP_POST, handleCommutePage);
   server.on("/api/commute/water", HTTP_POST, handleCommuteWater);
   server.on("/api/commute/meeting", HTTP_POST, handleCommuteMeeting);
+  server.on("/api/commute/screen", HTTP_GET, handleCommuteScreen);
+  server.on("/icon.png", HTTP_GET, handleIcon);
+  server.on("/manifest.json", HTTP_GET, handleManifest);
 #endif
   server.on("/api/scan", HTTP_GET, handleScan);
   server.on("/api/reboot", HTTP_POST, handleReboot);

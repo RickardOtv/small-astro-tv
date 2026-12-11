@@ -444,9 +444,9 @@ void cpAstronaut(Arduino_GFX* g, uint32_t step, const AstroLook& look, int x0, i
 
 // ===========================================================================
 // Meeting: a red "IN A MEETING" band, then whether the camera is on, when
-// the meeting started, and the astronaut on a call
+// the meeting ends (or started, if no end is set), and the astronaut on a call
 // ===========================================================================
-void cpMeeting(Arduino_GFX* g, bool camera, time_t since) {
+void cpMeeting(Arduino_GFX* g, bool camera, time_t since, time_t until) {
   const int kBand = 96;
   g->fillRect(0, 0, 240, kBand, cdRgb(200, 20, 30));
   cdTextCentered(g, &commuteBold18, "IN A", 120, 30, C_WHITE);
@@ -466,10 +466,10 @@ void cpMeeting(Arduino_GFX* g, bool camera, time_t since) {
   cdText(g, &commuteBold18, "CAMERA", 78, 126, C_WHITE);
   cdText(g, &commuteHead, camera ? "ON" : "OFF", 78, 166, col);
 
-  if (since) {
+  if (since || until) {                 // the end matters more to the household
     char hm[8];
-    cdHHMM(since, hm, sizeof(hm));
-    cdText(g, &commuteReg16, "Started at", 12, 196, C_GRAY);
+    cdHHMM(until ? until : since, hm, sizeof(hm));
+    cdText(g, &commuteReg16, until ? "Until" : "Started at", 12, 196, C_GRAY);
     // The 44 px digit font has no colon: draw the two dots between the pairs.
     hm[2] = 0;
     int x = 12, base = 236;

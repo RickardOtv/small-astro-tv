@@ -2,71 +2,183 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SmallTV</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjJjNTVlIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHJlY3QgeD0iNyIgeT0iMTMiIHdpZHRoPSI1MCIgaGVpZ2h0PSIzOCIgcng9IjYiLz48cG9seWxpbmUgcG9pbnRzPSIxNSwzOCAyMywzMCAzMCwzNCAzNywyMiA0NCwyOCA1MCwyMCIvPjxwYXRoIGQ9Ik0yNCA1MXY2TTQwIDUxdjZNMjAgNTdoOE0zNiA1N2g4Ii8+PC9nPjwvc3ZnPg==">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1116">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="astro tv">
+<title>astro tv</title>
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="manifest" href="/manifest.json">
 <style>
-:root{--bg:#0e1116;--card:#171c24;--mut:#8b96a5;--fg:#e6edf3;--acc:#3fb950;--acc2:#2f81f7;--red:#f85149;--bd:#262d38}
+:root{--bg:#0e1116;--card:#171c24;--mut:#9aa5b4;--fg:#e6edf3;--acc:#3fb950;--acc2:#2f81f7;--red:#f85149;--bd:#262d38;--btn:#222b36;--amb:#f5a524}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg);font-size:15px}
-header{padding:14px 16px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:10px}
-header h1{font-size:17px;margin:0;font-weight:600}
-header .logo{width:26px;height:26px;flex:0 0 auto}
-header .dot{width:9px;height:9px;border-radius:50%;background:var(--mut)}
-header .dot.ok{background:var(--acc)}
-nav{display:flex;gap:4px;padding:8px;overflow-x:auto;border-bottom:1px solid var(--bd);position:sticky;top:0;background:var(--bg);z-index:5}
-nav button{background:none;border:0;color:var(--mut);padding:8px 12px;border-radius:8px;font-size:14px;cursor:pointer;white-space:nowrap}
-nav button.active{background:var(--card);color:var(--fg)}
-main{padding:16px;max-width:680px;margin:0 auto}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg);font-size:15px;
+ padding:env(safe-area-inset-top) 0 calc(100px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+a{color:var(--acc2)}
+#top,#subbar,main,#saveBar{max-width:520px;margin:0 auto}
+/* top of the three tabs: title, what Astro says, Astro among a few stars */
+#top{position:relative;display:flex;align-items:center;gap:12px;padding:16px 20px 6px}
+#top i{position:absolute;width:2px;height:2px;background:var(--mut)}
+#top h1{margin:0;font-size:27px;font-weight:800}
+#top>div{flex:1;position:relative}
+.bub{display:inline-block;margin-top:8px;background:var(--card);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:13px;font-weight:600}
+#astro{flex:none;width:80px;height:95px}
+/* top of a settings page: back, name */
+#subbar{display:none;align-items:center;gap:12px;padding:14px 20px 6px}
+#subbar h1{margin:0;font-size:22px;font-weight:800}
+#saveBar{display:none;padding:4px 20px 0}
+body.sub #top{display:none}body.sub #subbar{display:flex}body.sub #saveBar{display:block}
+main{padding:8px 20px 0}
 .tab{display:none}.tab.active{display:block}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:14px}
-h2{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:0 0 12px}
+.card,.tile{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px}
+h2,.h{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);font-weight:600;margin:0 0 10px}
 label{display:block;margin:10px 0 4px;font-size:13px;color:var(--mut)}
-input[type=text],input[type=password],input[type=number],input[type=url],select{
- width:100%;padding:9px 10px;background:#0b0e13;border:1px solid var(--bd);border-radius:8px;color:var(--fg);font-size:15px}
+input[type=text],input[type=password],input[type=number],input[type=url],input[type=time],select{
+ width:100%;padding:11px 10px;background:var(--bg);border:1px solid var(--bd);border-radius:10px;color:var(--fg);font-size:16px}
 input[type=range]{width:100%}
-.row{display:flex;gap:10px}.row>*{flex:1}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
 .chk{display:flex;align-items:center;gap:8px;margin:8px 0}
-.chk input{width:18px;height:18px}
+.chk input{width:20px;height:20px;flex:none}
 .chk label{margin:0;color:var(--fg);font-size:14px}
-.req{border:1px solid var(--bd);background:#0b0e13;border-radius:8px;padding:10px 12px;margin:0 0 14px;font-size:13px;line-height:1.5;color:var(--mut)}
+.req{background:var(--bg);border-radius:10px;padding:10px 12px;margin:0 0 14px;font-size:13px;line-height:1.5;color:var(--mut)}
 .req b{color:var(--fg);font-weight:600}
-button.btn{background:var(--acc);color:#04130a;border:0;padding:10px 16px;border-radius:9px;font-size:15px;font-weight:600;cursor:pointer}
-button.btn.sec{background:#222b36;color:var(--fg)}
+button.btn,.b{background:var(--acc);color:#04130a;padding:10px 16px;border-radius:12px;font-size:15px;font-weight:600;min-height:46px}
+button.btn.sec,.b{background:var(--btn);color:var(--fg)}
 button.btn.danger{background:var(--red);color:#1a0606}
-button.btn:disabled{opacity:.5}
+button:disabled{opacity:.45}
+.b{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px}
+.b.p{background:var(--acc);color:#04130a}
 .muted{color:var(--mut);font-size:13px}
 table{width:100%;border-collapse:collapse}
 td{padding:6px 4px}
 .symrow input{margin:0}
-.kv{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--bd)}
-.kv:last-child{border:0}.kv b{font-weight:600}
-.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#0b0e13;border:1px solid var(--bd);padding:10px 16px;border-radius:10px;opacity:0;transition:.3s;pointer-events:none}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.kv:last-child{border:0}.kv b{font-weight:600;text-align:right;overflow-wrap:anywhere}
+.toast{position:fixed;bottom:calc(92px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);font-weight:600;padding:10px 16px;border-radius:12px;opacity:0;transition:.3s;pointer-events:none;z-index:9;max-width:90%}
 .toast.show{opacity:1}
-.net{padding:8px;border:1px solid var(--bd);border-radius:8px;margin:4px 0;cursor:pointer;display:flex;justify-content:space-between}
-.net:hover{border-color:var(--acc2)}
-.bar{height:8px;background:#0b0e13;border-radius:6px;overflow:hidden;margin-top:8px}
+.net{padding:10px;background:var(--bg);border-radius:10px;margin:6px 0;cursor:pointer;display:flex;justify-content:space-between}
+.bar{height:8px;background:var(--bg);border-radius:6px;overflow:hidden;margin-top:8px}
 .bar>div{height:100%;width:0;background:var(--acc2);transition:.2s}
-small.hint{display:block;color:var(--mut);margin-top:4px;font-size:12px}
-.chip{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;letter-spacing:.03em;background:var(--acc2);color:#fff;vertical-align:middle}
+small.hint{display:block;color:var(--mut);margin-top:6px;font-size:12px;line-height:1.45}
+.chip{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;background:var(--acc2);color:#fff}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mut)}.dot.ok{background:var(--acc)}
+/* meeting card: grey when off, red when on */
+.mt{background:var(--card);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px;margin-bottom:20px}
+.mt .t{font-size:27px;font-weight:800;line-height:1.15;color:var(--mut)}
+.mt .s{font-size:13px;color:var(--mut)}
+.mt .r{display:flex;align-items:center;gap:8px}.mt .r>*{flex:1;min-width:0}
+.sw{flex:none!important;width:68px;height:46px;border-radius:23px;background:var(--btn);position:relative}
+.sw:after{content:"";position:absolute;left:5px;top:5px;width:36px;height:36px;border-radius:50%;background:var(--mut);transition:left .15s}
+.cam:before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor;opacity:.5}
+.ends{position:relative}.ends span{font-weight:500;opacity:.8}
+.ends input{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}
+.ends.off{opacity:.45}
+.mt.on{background:#c8141e}
+.mt.on .t{color:#fff}.mt.on .s{color:#ffe1e1}
+.mt.on .sw{background:#fff}.mt.on .sw:after{left:27px;background:#c8141e}
+.mt.on .b{background:#a3101a;color:#fff}
+.mt.on .cam.on{background:#fff;color:#7a0c12}.mt.on .cam.on:before{background:#c8141e;opacity:1}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:20px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;gap:10px;min-height:156px;margin:0}
+.tile .h{margin:0}.tile .b{width:100%;margin-top:auto}
+.big{font-size:24px;font-weight:800;overflow-wrap:anywhere}
+.num{font-size:48px;font-weight:800;line-height:1}
+.ln{min-width:24px;height:24px;padding:0 5px;border-radius:6px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.dev{display:flex;padding:0 4px;margin:20px 0 0}
+.dev>div{flex:1;min-width:0}.dev>div+div{border-left:1px solid var(--bd);padding-left:14px;margin-left:14px}
+.dev b{display:flex;align-items:flex-end;gap:6px;font-weight:600;white-space:nowrap}
+.dev small{color:var(--mut);font-size:12px}
+.bars{display:flex;align-items:flex-end;gap:2px;height:14px}
+.bars i{width:3px;background:var(--bd)}.bars i.on{background:var(--acc)}
+/* lists: the screens, the settings menu */
+.rows{padding:4px 16px}
+.rw{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;min-height:50px;padding:0;border-bottom:1px solid var(--bd);text-align:left;font-weight:600}
+.rw:last-child{border:0}.rw span{color:var(--mut)}.rw .go{color:var(--acc);font-size:13px}
+/* the TV, showing what it shows */
+.tvw{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 20px}
+.tvw .b{flex:none;width:46px;padding:0;font-size:20px}
+.tv{flex:0 1 232px;display:flex;flex-direction:column;align-items:center}
+.tv img{display:block;width:100%;aspect-ratio:1;background:#000;border-radius:16px;border:10px solid #e6e8ee;image-rendering:pixelated}
+.tv i{width:60px;height:10px;background:#aaafbe}.tv i+i{width:120px;height:8px;border-radius:4px;background:#e6e8ee}
+/* the tabs, floating at the bottom */
+#bar{position:fixed;left:0;right:0;bottom:0;padding:18px 20px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 45%);z-index:5;pointer-events:none}
+#bar div{display:flex;gap:4px;padding:4px;background:var(--card);border-radius:18px;max-width:480px;margin:0 auto;pointer-events:auto;box-shadow:0 4px 18px #0009}
+#bar button{flex:1;min-height:48px;background:none;color:var(--mut);font-size:13px;font-weight:600;border-radius:14px}
+#bar button.active{background:var(--acc);color:#04130a}
 </style></head>
 <body>
-<header><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="13" width="50" height="38" rx="6"/><polyline points="15,38 23,30 30,34 37,22 44,28 50,20"/><path d="M24 51v6M40 51v6M20 57h8M36 57h8"/></g></svg><span id="dot" class="dot"></span><h1>SmallTV</h1><span id="chip" class="chip" style="display:none"></span><span id="hi" class="muted"></span></header>
-<nav>
- <button data-t="status" class="active">Status</button>
- <button data-t="wifi">WiFi</button>
- <button data-t="display">Display</button>
- <button data-t="commute">Commute</button>
- <button data-t="ticker">Ticker</button>
- <button data-t="usage">Clawdmeter</button>
- <button data-t="radar">Radar</button>
- <button data-t="ha">Home Assistant</button>
- <button data-t="update">System</button>
-</nav>
+<div id="top">
+ <i style="left:6%;top:12px"></i><i style="left:38%;top:8px;width:3px;height:3px;background:#6fe3ff"></i><i style="left:52%;top:52px;background:var(--fg)"></i><i style="left:61%;top:18px;background:var(--acc)"></i><i style="left:67%;top:70px;width:3px;height:3px;background:var(--fg)"></i><i style="left:31%;top:66px"></i><i style="left:92%;top:8px;background:#6fe3ff"></i>
+ <div><h1 id="title">astro tv</h1><div class="bub" id="say">Tuning in...</div></div>
+ <svg id="astro" viewBox="0 -3 16 19" shape-rendering="crispEdges" aria-hidden="true"></svg>
+</div>
+<div id="subbar"><button class="b" onclick="show('settings')" aria-label="Back to settings">&lsaquo;</button><h1 id="subT"></h1></div>
 <main>
+ <!-- BASE: the everyday controls -->
+ <section id="base" class="tab active">
+  <div class="mt" id="mt" data-f="commute">
+   <div class="r"><div><div class="t" id="mtT">No meeting</div><div class="s" id="mtS">Switch on when one starts</div></div>
+    <button class="sw" id="mtSw" role="switch" aria-checked="false" aria-label="Meeting" onclick="mtToggle()"></button></div>
+   <div class="r"><button class="b cam" id="mtCam" aria-pressed="false" disabled onclick="mtCam()">Camera off</button>
+    <label class="b ends off" id="mtEndB"><span>Ends</span><b id="mtEndT">--:--</b><input id="mtEnd" type="time" aria-label="Meeting ends at" disabled onchange="mtEnd()"></label></div>
+  </div>
+  <div data-f="commute"><p class="h">Show on TV</p><div class="g3" id="cmPages"></div></div>
+  <div class="g2" data-f="commute">
+   <div class="tile"><p class="h" id="plH">Plants</p>
+    <div><div class="big" id="plN">-</div><div class="muted" id="plS"></div></div>
+    <button class="b" id="plB" style="display:none">Water</button></div>
+   <div class="tile"><p class="h">Next trip</p>
+    <div style="display:flex;align-items:baseline;gap:6px"><span class="num" id="trN">-</span><b id="trU"></b></div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:auto"><span class="ln" id="trL" style="display:none"></span><b id="trS" class="muted"></b></div></div>
+  </div>
+  <div class="dev">
+   <div><b id="dvUp">-</b><small>Uptime</small></div>
+   <div><b><span class="bars" id="dvBars" aria-hidden="true"><i style="height:4px"></i><i style="height:7px"></i><i style="height:10px"></i><i style="height:14px"></i></span><span id="dvSig">-</span></b><small id="dvDb">Wi-Fi</small></div>
+   <div><b id="dvFw">-</b><small>Firmware</small></div>
+  </div>
+ </section>
+
+ <!-- SCREENS: what the TV shows, and a list to pick from -->
+ <section id="screens" class="tab" data-f="commute">
+  <div class="tvw"><button class="b" aria-label="Previous screen" onclick="cmPage((M.page+CM_PAGES.length-1)%CM_PAGES.length)">&lsaquo;</button>
+   <div class="tv"><img id="tvImg" alt="What the TV shows now" width="240" height="240"><i></i><i></i></div>
+   <button class="b" aria-label="Next screen" onclick="cmPage(-1)">&rsaquo;</button></div>
+  <div class="card rows" id="scrList"></div>
+ </section>
+
+ <!-- SETTINGS: a menu; each row opens one of the pages below -->
+ <section id="settings" class="tab">
+  <div class="grp"><p class="h">Screens</p><div class="card rows">
+   <button class="rw" data-t="commute">Trip and stops<span>&rsaquo;</span></button>
+   <button class="rw" data-t="plants" data-f="commute">Plants<span>&rsaquo;</span></button>
+   <button class="rw" data-t="ticker">Ticker<span>&rsaquo;</span></button>
+   <button class="rw" data-t="usage">Clawdmeter<span>&rsaquo;</span></button>
+   <button class="rw" data-t="radar">Radar<span>&rsaquo;</span></button>
+   <button class="rw" data-t="ha">Home Assistant<span>&rsaquo;</span></button></div></div>
+  <div class="grp"><p class="h">Device</p><div class="card rows">
+   <button class="rw" data-t="display">Display<span>&rsaquo;</span></button>
+   <button class="rw" data-t="button" id="btnRow" style="display:none">Touch button<span>&rsaquo;</span></button>
+   <button class="rw" data-t="wifi">Wi-Fi<span>&rsaquo;</span></button></div></div>
+  <div class="grp"><p class="h">System</p><div class="card rows">
+   <button class="rw" data-t="status">Status<span>&rsaquo;</span></button>
+   <button class="rw" data-t="update">Update and backup<span>&rsaquo;</span></button>
+   <button class="rw" data-t="password">Password<span>&rsaquo;</span></button></div></div>
+ </section>
+
  <!-- STATUS -->
- <section id="status" class="tab active">
-  <div class="card"><h2>Device</h2><div id="statusBox" class="muted">Loading...</div></div>
+ <section id="status" class="tab">
+  <div class="card"><h2>Device</h2>
+   <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span id="dot" class="dot"></span><b id="hi"></b><span id="chip" class="chip" style="display:none"></span></div>
+   <div id="statusBox" class="muted">Loading...</div></div>
+  <div class="muted" style="text-align:center;font-size:12px">
+   <a id="footRepo" href="https://github.com/giovi321/smalltv-mod" target="_blank" style="text-decoration:none">GitHub: giovi321/smalltv-mod</a>
+   <span id="footVer"></span></div>
  </section>
 
  <!-- WIFI -->
@@ -133,7 +245,7 @@ small.hint{display:block;color:var(--mut);margin-top:4px;font-size:12px}
     <div class="chk"><input id="carouselHa" type="checkbox"><label>Home Assistant</label></div>
     <div class="chk"><input id="carouselTheme" type="checkbox"><label>Theme clock</label></div>
    </div>
-   <small class="hint">Each name here is the tab that configures it. Pick the active feature, then set it up in its own tab. Carousel rotates through the ticked features.</small>
+   <small class="hint">Pick what the TV shows; each one is set up on its own page under Settings. Carousel rotates through the ticked ones.</small>
   </div>
   <div class="card" id="themeCard"><h2>Theme clocks</h2>
    <label>Installed theme</label><select id="themeSelect" onchange="themeChoiceChanged()"></select>
@@ -171,31 +283,6 @@ small.hint{display:block;color:var(--mut);margin-top:4px;font-size:12px}
    <div style="margin-top:10px"><button class="btn sec" onclick="resetColors()">Reset to 100%</button></div>
    <small class="hint">The panels shipped in these devices are not the same part, so the same firmware can look warm on one unit and green on another. Turn a channel down to pull that cast out. If red and blue come out swapped, switch the colour order; if the whole screen looks like a negative, tick Invert. Saving applies it immediately, so you can watch the screen while you adjust.</small>
   </div>
-  <div class="card" id="buttonCard" style="display:none"><h2>Button</h2>
-   <label>Short press</label>
-   <select id="btnShort">
-    <option value="0">Nothing</option>
-    <option value="1">Screen off (~1s)</option>
-    <option value="2">Home (first page)</option>
-    <option value="3">Next page (pause carousel)</option>
-    <option value="4">Show network / IP</option>
-    <option value="5">Wake screen</option>
-    <option value="6">Acknowledge notification</option>
-   </select>
-   <label>Long press</label>
-   <select id="btnLong">
-    <option value="0">Nothing</option>
-    <option value="1">Screen off (~1s)</option>
-    <option value="2">Home (first page)</option>
-    <option value="3">Next page (pause carousel)</option>
-    <option value="4">Show network / IP</option>
-    <option value="5">Wake screen</option>
-    <option value="6">Acknowledge notification</option>
-   </select>
-   <label>Touch sensitivity: <span id="btnSensVal"></span>%</label>
-   <input id="btnSens" type="range" min="50" max="99" oninput="btnSensVal.textContent=this.value">
-   <small class="hint">The capacitive button reads pressed when its touch value drops below this percent of the idle baseline. Lower = firmer touch needed; higher = more sensitive. Next page freezes the carousel on the current page; Home resumes it.</small>
-  </div>
   <div class="card"><h2>Clock &amp; night mode</h2>
    <label>Timezone</label>
    <select id="tz"></select>
@@ -231,6 +318,35 @@ small.hint{display:block;color:var(--mut);margin-top:4px;font-size:12px}
    <label>When night mode is also on</label>
    <select id="sunOverlap"><option value="0">Night mode first</option><option value="1">Sun schedule first</option><option value="2">The darker of the two</option></select>
    <small class="hint" id="sunNow">The screen rises from the lowest to the normal brightness (the slider above) over the sunrise fade, and falls back over the sunset fade. Sunrise and sunset are worked out on the device. Replaces auto-brightness.</small>
+  </div>
+ </section>
+
+ <!-- TOUCH BUTTON -->
+ <section id="button" class="tab">
+  <div class="card" id="buttonCard" style="display:none"><h2>Button</h2>
+   <label>Short press</label>
+   <select id="btnShort">
+    <option value="0">Nothing</option>
+    <option value="1">Screen off (~1s)</option>
+    <option value="2">Home (first page)</option>
+    <option value="3">Next page (pause carousel)</option>
+    <option value="4">Show network / IP</option>
+    <option value="5">Wake screen</option>
+    <option value="6">Acknowledge notification</option>
+   </select>
+   <label>Long press</label>
+   <select id="btnLong">
+    <option value="0">Nothing</option>
+    <option value="1">Screen off (~1s)</option>
+    <option value="2">Home (first page)</option>
+    <option value="3">Next page (pause carousel)</option>
+    <option value="4">Show network / IP</option>
+    <option value="5">Wake screen</option>
+    <option value="6">Acknowledge notification</option>
+   </select>
+   <label>Touch sensitivity: <span id="btnSensVal"></span>%</label>
+   <input id="btnSens" type="range" min="50" max="99" oninput="btnSensVal.textContent=this.value">
+   <small class="hint">The capacitive button reads pressed when its touch value drops below this percent of the idle baseline. Lower = firmer touch needed; higher = more sensitive. Next page freezes the carousel on the current page; Home resumes it.</small>
   </div>
  </section>
 
@@ -311,28 +427,6 @@ small.hint{display:block;color:var(--mut);margin-top:4px;font-size:12px}
 
  <!-- COMMUTE (feature, personal mod) -->
  <section id="commute" class="tab">
-  <div class="card"><h2>Meeting</h2>
-   <div id="cmMeet" style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sec" onclick="cmMeeting(true,true)">Start, camera on</button>
-    <button class="btn sec" onclick="cmMeeting(true,false)">Start, camera off</button>
-    <button class="btn sec" onclick="cmMeeting(false,false)">End meeting</button></div>
-   <small class="hint" id="cmMeetState"></small>
-   <small class="hint">Shows IN A MEETING on the screen, and whether the camera is on, until you end it here or hold the touch button. Taps are ignored meanwhile.</small>
-  </div>
-  <div class="card"><h2>Screen</h2>
-   <div id="cmPages" style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sec" onclick="cmPage(0)">Home</button>
-    <button class="btn sec" onclick="cmPage(1)">Hours</button>
-    <button class="btn sec" onclick="cmPage(2)">Week</button>
-    <button class="btn sec" onclick="cmPage(3)">Trips</button>
-    <button class="btn sec" onclick="cmPage(4)">Plants</button>
-    <button class="btn sec" onclick="cmPage(5)">Info</button>
-    <button class="btn" onclick="cmPage(-1)">Next &rsaquo;</button></div>
-   <small class="hint" id="cmState"></small>
-   <small class="hint">Does what the touch button does: a tap shows the next screen, a long press goes back to Home.</small>
-  </div>
-  <div class="card"><h2>Plants</h2>
-   <div id="cmPlants"></div>
-   <small class="hint">Up to four plants and how often each wants water. On the Plants screen, hold the button to water every plant due by tomorrow, or use Water here for one plant. Save to keep name or interval changes.</small>
-  </div>
   <div class="card"><h2>Trip (V&auml;sttrafik)</h2>
    <label>Autentiseringsnyckel</label>
    <input id="cmKey" type="password" autocomplete="off" placeholder="paste your key">
@@ -349,6 +443,14 @@ small.hint{display:block;color:var(--mut);margin-top:4px;font-size:12px}
     <div><label>Walk to stop (min)</label><input id="cmWalkMin" type="number" min="0" max="30"></div>
    </div>
    <small class="hint">The key is the <b>Autentiseringsnyckel</b> from your app at <a href="https://developer.vasttrafik.se" target="_blank" rel="noopener">developer.vasttrafik.se</a>, subscribed to <b>Planera Resa v4</b>. Like the passwords, it is never read back into this page; leave it blank to keep the stored one. The screen shows the quickest trips from the first stop to the second, using the V&auml;sttrafik journey planner, so changes, diversions and replacement buses are included. It shows minutes until you leave, the lines to take and the arrival time. Trips leaving sooner than the walk time are hidden. A green dot means a live estimate, grey means timetable only. Weather uses the device location (Display tab, Clock card) and needs no key.</small>
+  </div>
+ </section>
+
+ <!-- PLANTS -->
+ <section id="plants" class="tab" data-f="commute">
+  <div class="card"><h2>Plants</h2>
+   <div id="cmPlants"></div>
+   <small class="hint">Up to four plants and how often each wants water. On the Plants screen, hold the button to water every plant due by tomorrow, or use Water here for one plant.</small>
   </div>
  </section>
 
@@ -441,6 +543,14 @@ small.hint{display:block;color:var(--mut);margin-top:4px;font-size:12px}
    <div style="margin-top:10px"><button class="btn" onclick="importCfg()">Import &amp; reboot</button></div>
    <small class="hint">The export is the device's <code>config.json</code>, including WiFi passwords and the WireGuard private key in clear text; treat the file accordingly. Import applies everything and reboots.</small>
   </div>
+  <div class="card"><h2>Maintenance</h2>
+   <button class="btn sec" onclick="reboot()">Reboot</button>
+   <button class="btn danger" style="margin-left:8px" onclick="factory()">Factory reset</button>
+  </div>
+ </section>
+
+ <!-- PASSWORD -->
+ <section id="password" class="tab">
   <div class="card"><h2>Password</h2>
    <div id="authState" class="muted"></div>
    <label>Username</label><input id="authUser" type="text" autocomplete="off" placeholder="admin">
@@ -449,18 +559,11 @@ small.hint{display:block;color:var(--mut);margin-top:4px;font-size:12px}
    <button id="authRemoveBtn" class="btn danger" style="display:none;margin-top:8px" onclick="authRemove()">Remove password</button>
    <small class="hint">Off by default, which leaves the page open to anyone on your network. A saved password locks it: the settings page, the API, and the firmware upload then sit behind HTTP digest auth, so the password itself is never sent over the wire. Type the new password twice; if the two fields differ, nothing is saved. Leave both blank to keep the stored password. "Remove password" opens the page again. The clawdmeter daemon's push endpoint stays open, because it has no way to send a password and it only writes the numbers on the screen. <b>There is no password recovery.</b> Forget it and the only way back in is to reflash the device over USB or the UART header, so write it down before you save.</small>
   </div>
-  <div class="card"><h2>Maintenance</h2>
-   <button class="btn sec" onclick="reboot()">Reboot</button>
-   <button class="btn danger" style="margin-left:8px" onclick="factory()">Factory reset</button>
-  </div>
  </section>
 </main>
 
-<div style="text-align:center;padding:0 0 16px"><button class="btn" onclick="saveAll()">Save settings</button></div>
-<div style="text-align:center;padding:0 0 24px;font-size:12px">
- <a id="footRepo" href="https://github.com/giovi321/smalltv-mod" target="_blank" style="color:var(--acc2);text-decoration:none">GitHub: giovi321/smalltv-mod</a>
- <span id="footVer" class="muted"></span>
-</div>
+<div id="saveBar"><button class="btn" style="width:100%" onclick="saveAll()">Save settings</button></div>
+<div id="bar"><div><button data-v="base" class="active" onclick="show('base')">Base</button><button data-v="screens" data-f="commute" onclick="show('screens')">Screens</button><button data-v="settings" onclick="show('settings')">Settings</button></div></div>
 <div id="toast" class="toast"></div>
 
 <script>
@@ -502,11 +605,58 @@ function sunNowText(c,s){
 function numIn(v,def,lo,hi){var n=parseInt(v); return isNaN(n)?def:Math.min(hi,Math.max(lo,n))}
 // sun end
 function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2200)}
-// Commute screens: switch page, show which one is on and how the last fetch went.
-var CM_PAGES=['Home','Hours','Week','Trips','Plants','Info'];
-function cmShow(d){var el=$('cmState');if(!el)return;var x=d.data||{};
- el.textContent='On screen: '+(CM_PAGES[d.page]||d.page)+'  · trips: '+(x.tripStatus||'-')+(x.tripsKept!=null?' ('+x.tripsKept+')':'')+'  · weather: '+(x.weatherOk?'ok':'-');
- [].forEach.call($('cmPages').children,function(b,i){b.classList.toggle('sec',i!==d.page&&i<CM_PAGES.length)});cmMeetShow(d)}
+// Commute: what the device says (M, from /api/commute) drawn on the Base and
+// Screens tabs: the meeting card, the screen buttons, the next trip, the preview.
+var CM_PAGES=['Home','Hours','Week','Trips','Plants','Info'],M={},VIEW='base';
+function post(o){return {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}}
+function hm(t){var d=new Date(t*1000);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+function c565(v){return 'rgb('+((v>>11)*255/31|0)+','+((v>>5&63)*255/63|0)+','+((v&31)*255/31|0)+')'}
+function cmShow(d){M=d;var mt=$('mt');if(!mt)return;var on=!!d.meeting,cam=on&&!!d.camera;
+ mt.classList.toggle('on',on);
+ $('mtT').textContent=on?'In a meeting':'No meeting';
+ $('mtS').textContent=on?(d.since?'Since '+hm(d.since):'On now'):'Switch on when one starts';
+ $('mtSw').setAttribute('aria-checked',on);
+ var c=$('mtCam');c.disabled=!on;c.classList.toggle('on',cam);c.setAttribute('aria-pressed',cam);c.textContent=cam?'Camera on':'Camera off';
+ var e=$('mtEnd');e.disabled=!on;$('mtEndB').classList.toggle('off',!on);
+ if(document.activeElement!==e)e.value=d.until?hm(d.until):'';
+ $('mtEndT').textContent=d.until?hm(d.until):'--:--';
+ [].forEach.call($('cmPages').children,function(b,i){b.classList.toggle('p',!on&&i===d.page)});
+ tripShow(d);scrShow(d);headShow()}
+// Meeting: the switch starts one with the camera off; the two buttons under it
+// change the running one. The end time is today's, or tomorrow's once passed.
+function cmMeeting(o){return j('/api/commute/meeting',post(o)).then(cmRefresh).catch(function(e){toast(e.message)})}
+function mtToggle(){cmMeeting({on:!M.meeting,camera:false,until:0})}
+function mtCam(){cmMeeting({on:true,camera:!M.camera})}
+var mtEndTimer=0;
+function mtEnd(){var v=gv('mtEnd');clearTimeout(mtEndTimer);mtEndTimer=setTimeout(function(){var u=0;   // a phone's picker fires on every turn of the wheel
+ if(v){var d=new Date();d.setHours(+v.slice(0,2),+v.slice(3,5),0,0);if(d<=Date.now())d.setDate(d.getDate()+1);u=Math.round(d/1000)}
+ cmMeeting({on:true,camera:!!M.camera,until:u})},700)}
+// Next trip: minutes until it leaves, its first line, and how sure that is.
+function tripShow(d){var t=(d.trips||[])[0],x=d.data||{},l=$('trL'),st=$('trS');
+ l.style.display=t&&t.line?'':'none';
+ if(!t){$('trN').textContent='-';$('trU').textContent='';st.style.color='';
+  st.textContent=x.tripStatus&&x.tripStatus!=='ok'&&x.tripStatus!=='idle'?x.tripStatus:'No trips';return}
+ $('trN').textContent=Math.max(0,Math.round((t.when-Date.now()/1000)/60));$('trU').textContent='min';
+ if(t.line){l.textContent=t.line;l.style.background=c565(t.bg);l.style.color=c565(t.fg)}
+ st.textContent=t.canceled?'Cancelled':!t.live?'Timetable':t.delay>0?t.delay+' min late':'On time';
+ st.style.color=t.canceled?'var(--red)':!t.live?'':t.delay>0?'var(--amb)':'var(--acc)'}
+// Screens tab: mark the one on the TV, and fetch the picture again when what
+// it shows has changed (or every half minute: the clock and the trips move).
+var scrKey='',scrAt=0;
+function scrShow(d){var l=$('scrList');if(!l)return;
+ [].forEach.call(l.children,function(b,i){var on=!d.meeting&&i===d.page,sp=b.lastChild;sp.textContent=on?'On TV':'Show';sp.className=on?'':'go'});
+ if(VIEW!=='screens')return;
+ var k=[d.page,d.meeting,d.camera,d.until].join(),now=Date.now();
+ if(k!==scrKey||now-scrAt>30000){scrKey=k;scrAt=now;$('tvImg').src='/api/commute/screen?t='+now}}
+// The plant that wants water first: {i, name, due} with due in whole days
+// (0 today, negative late), as the Plants screen counts them. null: no plants.
+function plantNext(){var best=null;((C.commute||{}).plants||[]).forEach(function(p,i){if(!p.name)return;
+ var due=p.at?(p.every||7)-cmDays(p.at):0;if(!best||due<best.due)best={i:i,name:p.name,due:due}});return best}
+function plantShow(){var n=$('plN');if(!n)return;var p=plantNext(),due=!!p&&p.due<=0,s=$('plS'),b=$('plB');
+ n.textContent=p?p.name:'No plants';
+ s.textContent=!p?'Add one in Settings':p.due<0?-p.due+(p.due<-1?' days late':' day late'):p.due===0?'Water today':p.due===1?'Water tomorrow':'In '+p.due+' days';
+ s.style.color=$('plH').style.color=due?'var(--amb)':'';
+ b.style.display=p?'':'none';b.classList.toggle('p',due);b.onclick=function(){cmWater(p.i)}}
 // Plants: one row per slot (name, every N days, last watered, Water button).
 var CM_PLANTS=4;
 function cmDays(at){var a=new Date(at*1000),b=new Date();a.setHours(12,0,0,0);b.setHours(12,0,0,0);return Math.round((b-a)/864e5)}
@@ -518,23 +668,53 @@ function cmPlantsShow(pl){var el=$('cmPlants');if(!el)return;var h='';
    (p.name?'<button class="btn sec" onclick="cmWater('+i+')">Water</button>':'')+'</div></div>';}
  el.innerHTML=h;
  for(var k=0;k<CM_PLANTS;k++){var q=(pl||[])[k]||{};sv('cmPlName'+k,q.name||'');sv('cmPlEvery'+k,q.every||7);}}
-function cmWater(i){j('/api/commute/water',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plant:i})}).then(function(d){toast(d.watered?'Watered':'Nothing watered');return j('/api/config')}).then(function(c){var pl=((c||{}).commute||{}).plants||[];
+function cmWater(i){j('/api/commute/water',post({plant:i})).then(function(d){toast(d.watered?'Watered':'Nothing watered');return j('/api/config')}).then(function(c){var pl=((c||{}).commute||{}).plants||[];
+ if(C.commute)C.commute.plants=pl;plantShow();headShow();
  for(var k=0;k<CM_PLANTS;k++){var e=$('cmPlAgo'+k),p=pl[k]||{};if(e&&p.name&&p.at)e.textContent=cmDays(p.at)===0?'watered today':'watered '+cmDays(p.at)+' d ago'}}).catch(function(e){toast(e.message)})}
-function cmMeetShow(d){var el=$('cmMeetState');if(!el)return;
- el.textContent=d.meeting?'Meeting on, camera '+(d.camera?'on':'off'):'No meeting';
- var b=$('cmMeet').children;b[0].classList.toggle('sec',!(d.meeting&&d.camera));b[1].classList.toggle('sec',!(d.meeting&&!d.camera))}
-function cmMeeting(on,cam){j('/api/commute/meeting',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:on,camera:cam})}).then(cmRefresh).catch(function(e){toast(e.message)})}
-function cmRefresh(){return j('/api/commute').then(cmShow).catch(function(){})}
-function cmPage(n){j('/api/commute/page',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(n<0?{next:true}:{page:n})}).then(cmRefresh).catch(function(e){toast(e.message)})}
+function cmRefresh(){return j('/api/commute').then(cmShow).catch(function(){M.off=1;headShow()})}
+function cmPage(n){j('/api/commute/page',post(n<0?{next:true}:{page:n})).then(cmRefresh).catch(function(e){toast(e.message)})}
 function j(url,opt){return fetch(url,opt).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Request failed');return d})})}
 
 // tabs
-document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){
- document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('active')});
- document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active')});
- b.classList.add('active');$(b.dataset.t).classList.add('active');
- if(b.dataset.t==='commute')cmRefresh();
-}});
+// Astro: the firmware's sprite as rects, five base-36 digits each (x, y+3, w,
+// h, colour). Arm raised unless on a call; the rest is what Astro wears or holds.
+var AS={"pal":["#1e3c82","#3c4050","#3c8cf0","#3fb950","#5f6476","#96d2ff","#aaafbe","#e6a800","#e6e8ee","#f04646","#f08c28","#ffd23f"],"wave":"53618448183521855614b5218361184611456510a6115b6114c611837118471145741097215b7114c7118381184811458610b8114c8118e82163921859614b9218e92184a818da2182b11a3bb181c2183c11a4c3187c2199c318cc11a1d2184d11a5d2187d2129d218bd11a1e2164e11a5e618be11a4f11a5f618bf11a4g3189g3184h3189h3184i3149i314","down":"53618448183521855614b5218361184611456510a6115b6114c611837118471145741097215b7114c7118381184811458610b8114c81183921859614b92184a8182b11a3ba18db11a1c2183c11a4c3187c2199c318cc11adc2181d2184d11a5d2187d2129d218bd11add2181e2164e11a5e618be11ade2164f11a5f618bf11a4g3189g3184h3189h3184i3149i314","head":"5261143111b311134121c412126131d613127119d7119291113a1114a113","remote":"e4241e4119f6116b311bc211bd111b","hat":"4282b5161b34a1b70217e5136d3126f3126e4116"};
+function astro(look){var s=(look==='head'?AS.down:AS.wave)+(AS[look]||''),h='';
+ for(var i=0;i<s.length;i+=5){var n=function(k){return parseInt(s[i+k],36)};
+  h+='<rect x="'+n(0)+'" y="'+(n(1)-3)+'" width="'+n(2)+'" height="'+n(3)+'" fill="'+AS.pal[n(4)]+'"/>'}
+ $('astro').innerHTML=h}
+// The three tabs: their title, Astro's look and what Astro says.
+var TABS={base:'astro tv',screens:'On air',settings:'Mission control'};
+function headShow(){if(!(VIEW in TABS))return;var look='',say,p;
+ if(VIEW==='settings'){look='hat';say='Everything you rarely touch.'}
+ else if(M.off)say='Lost contact with the TV.';
+ else if(VIEW==='screens'){look='remote';say=M.meeting?'The meeting is showing now.':M.page!=null?CM_PAGES[M.page]+' is showing now.':'Tuning in...'}
+ else if(M.meeting){look='head';say='Shh. Meeting in progress.'}
+ else say=(p=plantNext())&&p.due<=0?p.name+' is thirsty.':'All quiet. Online.';
+ $('title').textContent=TABS[VIEW];$('say').textContent=say;astro(look)}
+// Shows a tab, or (with a title) one settings page with a way back.
+function show(v,title){VIEW=v;var tab=v in TABS;
+ document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('active',x.id===v)});
+ document.querySelectorAll('#bar button').forEach(function(b){b.classList.toggle('active',b.dataset.v===(tab?v:'settings'))});
+ document.body.classList.toggle('sub',!tab);
+ if(tab)headShow();else{$('subT').textContent=title;$('saveBar').style.display=/^(status|update)$/.test(v)?'none':''}
+ window.scrollTo(0,0);
+ if(v==='screens')scrAt=0;
+ if((v==='base'||v==='screens')&&$('mt'))cmRefresh()}
+document.querySelectorAll('.rw[data-t]').forEach(function(b){b.onclick=function(){show(b.dataset.t,b.firstChild.textContent)}});
+if($('cmPages')){
+ $('cmPages').innerHTML=CM_PAGES.map(function(n,i){return '<button class="b" onclick="cmPage('+i+')">'+n+'</button>'}).join('');
+ $('scrList').innerHTML=CM_PAGES.map(function(n,i){return '<button class="rw" onclick="cmPage('+i+')">'+n+'<span class="go">Show</span></button>'}).join('')}
+headShow();
+// The status reply also fills the device line on Base, and each one is the
+// beat for a fresh look at the meeting and the trips while a tab shows them.
+function devShow(s){var e=$('dvUp');if(!e)return;e.textContent=fmtUp(s.uptime);
+ var r=s.rssi||0,n=!s.connected||!r?0:r>=-55?4:r>=-67?3:r>=-78?2:1;
+ [].forEach.call($('dvBars').children,function(b,i){b.className=i<n?'on':''});
+ $('dvSig').textContent=['Offline','Weak','Fair','Good','Great'][n];
+ $('dvDb').textContent='Wi-Fi'+(r?' \u00b7 '+r+' dBm':'');$('dvFw').textContent=s.version||'-';
+ if(s.mode==='ap'&&!devShow.ap){devShow.ap=1;show('wifi','Wi-Fi')}   // setup mode: straight to the networks
+ if((VIEW==='base'||VIEW==='screens')&&$('mt'))cmRefresh()}
 
 // field groups by their location in the nested config
 var T_TEXT=['webhookUrl','range'];                   // ticker strings
@@ -575,7 +755,7 @@ function fillTz(){var s=$('tz');if(!s)return;var keys=Object.keys(TZMAP).filter(
 var MODEOPT={commute:'commute',ticker:'stocks',usage:'usage',radar:'radar',ha:'ha',theme:'theme'};
 var CAROPT={commute:'carouselCommute',ticker:'carouselTicker',usage:'carouselUsage',radar:'carouselRadar',ha:'carouselHa',theme:'carouselTheme'};
 function hideFeat(name){
- var b=document.querySelector('nav button[data-t="'+name+'"]'); if(b)b.remove();
+ document.querySelectorAll('[data-t="'+name+'"],[data-f="'+name+'"]').forEach(function(e){e.remove()});
  var sec=$(name); if(sec)sec.remove();
  var o=document.querySelector('#mode option[value="'+MODEOPT[name]+'"]'); if(o)o.remove();
  var c=$(CAROPT[name]); if(c)c.closest('.chk').remove();
@@ -601,7 +781,9 @@ function loadConfig(){return j('/api/config').then(function(c){C=c;
  if(f.theme!==true){hideFeat('theme');var tc=$('themeCard');if(tc)tc.remove()}else{loadThemes()}
  if(f.wireguard===false){var wc=$('wgCard'); if(wc)wc.remove()}
  // Physical button card: only on boards that wire one
+ document.querySelectorAll('.grp').forEach(function(g){if(!g.querySelector('.rw'))g.remove()});
  if(f.button===true){var bc=$('buttonCard'); if(bc)bc.style.display='block';
+  var br=$('btnRow'); if(br)br.style.display='';
   var b=c.button||{};
   sv('btnShort',b.shortAction!=null?b.shortAction:3);
   sv('btnLong',b.longAction!=null?b.longAction:4);
@@ -647,7 +829,7 @@ function loadConfig(){return j('/api/config').then(function(c){C=c;
  var cm=c.commute||{};
  sv('cmStopGid',cm.stopGid); sv('cmStopName',cm.stopName); sv('cmToGid',cm.toGid); sv('cmToName',cm.toName);
  sv('cmPollSec',cm.pollSec||60); sv('cmWalkMin',cm.walkMin||0);
- cmPlantsShow(cm.plants);
+ cmPlantsShow(cm.plants); plantShow(); headShow();
  var ck2=$('cmKey'); if(ck2){ck2.value='';ck2.placeholder=cm.keySet?'(unchanged)':'paste your key';}
  // HA / MQTT slice
  var h=c.ha||{};
@@ -1089,6 +1271,8 @@ function upload(){var f=$('fw').files[0];if(!f){toast('Pick a .bin first');retur
  x.send(fd);
 }
 
+var showStatusOnly=showStatus;
+showStatus=function(s){showStatusOnly(s);devShow(s)};
 loadConfig().then(loadStatus,loadStatus);   // the status polls on, whatever the config did
 </script>
 </body></html>

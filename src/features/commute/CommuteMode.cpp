@@ -41,11 +41,20 @@ static void drawPage(Arduino_GFX* g, uint8_t page, const Settings& s, const stru
 static const int16_t kStripRows = 60;
 
 // What render() draws instead of a page while a meeting is on.
-struct MeetingView { bool on, camera; time_t since; };
+struct MeetingView { bool on, camera; time_t since, until; };
 
-static void render(uint8_t page, const Settings& s, uint8_t watered, const MeetingView& mv) {
+static void drawScreen(Arduino_GFX* g, uint8_t page, const Settings& s, const struct tm* t,
+                       time_t now, uint8_t watered, const MeetingView& mv) {
+  if (mv.on) { g->fillScreen(C_BLACK); cpMeeting(g, mv.camera, mv.since, mv.until); }
+  else drawPage(g, page, s, t, now, watered);
+}
+
+// Draws the screen strip by strip and hands each finished strip to `sink`,
+// top down or bottom up. False if there is no memory for the strip buffer.
+static bool renderStrips(uint8_t page, const Settings& s, uint8_t watered, const MeetingView& mv,
+                         bool bottomUp, CommuteMode::StripSink sink, void* ctx) {
   Arduino_GFX* out = gfxDev();
-  if (!out) return;
+  if (!out) return false;
   struct tm t;
   bool haveTime = clockNow(t);
   struct tm tc = t;
@@ -54,23 +63,44 @@ static void render(uint8_t page, const Settings& s, uint8_t watered, const Meeti
 
   int16_t w = out->width(), h = out->height();
   uint16_t* buf = (uint16_t*)malloc((size_t)w * kStripRows * 2);
-  if (buf) {
-    CommuteStrip strip(w, h, buf, kStripRows);
-    for (int16_t y0 = 0; y0 < h; y0 += kStripRows) {
-      int16_t rows = h - y0 < kStripRows ? h - y0 : kStripRows;
-      strip.setStrip(y0);
-      if (mv.on) { strip.fillScreen(C_BLACK); cpMeeting(&strip, mv.camera, mv.since); }
-      else drawPage(&strip, page, s, tp, now, watered);
-      out->draw16bitRGBBitmap(0, y0, buf, w, rows);
-    }
-    free(buf);
-  } else if (mv.on) {
-    out->fillScreen(C_BLACK);
-    cpMeeting(out, mv.camera, mv.since);
-  } else {
-    drawPage(out, page, s, tp, now, watered);
+  if (!buf) return false;
+  CommuteStrip strip(w, h, buf, kStripRows);
+  int16_t strips = (h + kStripRows - 1) / kStripRows;
+  for (int16_t i = 0; i < strips; i++) {
+    int16_t y0 = (bottomUp ? strips - 1 - i : i) * kStripRows;
+    int16_t rows = h - y0 < kStripRows ? h - y0 : kStripRows;
+    strip.setStrip(y0);
+    drawScreen(&strip, page, s, tp, now, watered, mv);
+    if (bottomUp)                            // and the rows inside the strip too
+      for (int16_t a = 0, b = rows - 1; a < b; a++, b--)
+        for (int16_t x = 0; x < w; x++) { uint16_t v = buf[a * w + x]; buf[a * w + x] = buf[b * w + x]; buf[b * w + x] = v; }
+    sink(buf, w, y0, rows, ctx);
+  }
+  free(buf);
+  return true;
+}
+
+static void panelSink(uint16_t* buf, int16_t w, int16_t y0, int16_t rows, void*) {
+  gfxDev()->draw16bitRGBBitmap(0, y0, buf, w, rows);
+}
+
+static void render(uint8_t page, const Settings& s, uint8_t watered, const MeetingView& mv) {
+  Arduino_GFX* out = gfxDev();
+  if (!out) return;
+  if (!renderStrips(page, s, watered, mv, false, panelSink, nullptr)) {
+    struct tm t;                             // no buffer: draw straight to the panel
+    bool haveTime = clockNow(t);
+    struct tm tc = t;
+    drawScreen(out, page, s, haveTime ? &t : nullptr, haveTime ? mktime(&tc) : 0, watered, mv);
   }
   out->setFont((const GFXfont*)nullptr);   // back to the built-in font for everything else
+}
+
+bool CommuteMode::screenshot(const Settings& s, StripSink sink, void* ctx) {
+  bool ok = renderStrips(page_, s, page_ == PAGE_PLANTS ? wateredMask_ : 0,
+                         {meeting_, meetingCam_, meetingSince_, meetingUntil_}, true, sink, ctx);
+  if (gfxDev()) gfxDev()->setFont((const GFXfont*)nullptr);
+  return ok;
 }
 
 void CommuteMode::nextPage() {
@@ -88,7 +118,12 @@ void CommuteMode::setMeeting(bool on, bool camera) {
   if (on && !meeting_) meetingSince_ = clockSynced() ? time(nullptr) : 0;
   meeting_ = on;
   meetingCam_ = camera;
-  if (!on) page_ = PAGE_HOME;
+  if (!on) { page_ = PAGE_HOME; meetingUntil_ = 0; }
+  needRender_ = true;
+}
+
+void CommuteMode::setMeetingUntil(time_t until) {
+  meetingUntil_ = until;
   needRender_ = true;
 }
 
@@ -133,6 +168,9 @@ void CommuteMode::service(const Settings& s) {
   struct tm t;
   int minute = clockNow(t) ? t.tm_hour * 60 + t.tm_min : -1;
   uint32_t seq = commuteChangeSeq();
+  if (meeting_ && meetingUntil_ && clockSynced() && time(nullptr) >= meetingUntil_)
+    setMeeting(false, false);              // the end time has come
+
   // Nothing on the meeting screen changes but the astronaut.
   bool usesMinute = page_ == PAGE_HOME || page_ == PAGE_TRIPS || page_ == PAGE_PLANTS;
   if (!meeting_) {
@@ -143,7 +181,8 @@ void CommuteMode::service(const Settings& s) {
   if (wateredMask_ && millis() - wateredAtMs_ >= kSplashMs) { wateredMask_ = 0; needRender_ = true; }
 
   if (needRender_) {
-    render(page_, s, page_ == PAGE_PLANTS ? wateredMask_ : 0, {meeting_, meetingCam_, meetingSince_});
+    render(page_, s, page_ == PAGE_PLANTS ? wateredMask_ : 0,
+           {meeting_, meetingCam_, meetingSince_, meetingUntil_});
     renderedSeq_ = seq;
     renderedMin_ = minute;
     renderedAtMs_ = millis();
